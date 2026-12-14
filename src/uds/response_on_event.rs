@@ -77,6 +77,50 @@ pub struct ResponseOnEventSubFunction {
     pub suppress_pos_rsp_msg: bool,
 }
 
+impl ResponseOnEventSubFunction {
+    /// Creates a sub-function with the given event type, storage state `false` and
+    /// positive response not suppressed.
+    #[must_use]
+    pub const fn new(event_type: ResponseOnEventTypeByte) -> Self {
+        Self {
+            event_type,
+            storage_state: false,
+            suppress_pos_rsp_msg: false,
+        }
+    }
+
+    /// Returns a copy with the `storageState` (bit 6, Table 139) set to `storage_state`.
+    #[must_use]
+    pub const fn with_storage_state(self, storage_state: bool) -> Self {
+        Self {
+            storage_state,
+            ..self
+        }
+    }
+
+    /// Returns a copy with the `suppressPosRspMsgIndicationBit` (bit 7, 9.2.2, Table 11) set to
+    /// `suppress_pos_rsp_msg`.
+    #[must_use]
+    pub const fn with_suppress_pos_rsp_msg(self, suppress_pos_rsp_msg: bool) -> Self {
+        Self {
+            suppress_pos_rsp_msg,
+            ..self
+        }
+    }
+}
+
+impl From<ResponseOnEventType> for ResponseOnEventSubFunction {
+    fn from(value: ResponseOnEventType) -> Self {
+        Self::new(ResponseOnEventTypeByte::Standard(value))
+    }
+}
+
+impl From<ResponseOnEventTypeByte> for ResponseOnEventSubFunction {
+    fn from(value: ResponseOnEventTypeByte) -> Self {
+        Self::new(value)
+    }
+}
+
 impl Default for ResponseOnEventSubFunction {
     /// Stop-response-on-event, event not stored, positive response not suppressed (byte `0x00`).
     fn default() -> Self {
@@ -257,6 +301,77 @@ mod tests {
         assert!(!d.storage_state);
         assert!(!d.suppress_pos_rsp_msg);
         assert_eq!(u8::from(d), 0x00);
+    }
+
+    #[test]
+    fn sub_function_from_event_type() {
+        use ResponseOnEventType as T;
+        for v in [
+            T::StopResponseOnEvent,
+            T::OnDtcStatusChange,
+            T::OnChangeOfDataIdentifier,
+            T::ReportActivatedEvents,
+            T::StartResponseOnEvent,
+            T::ClearResponseOnEvent,
+            T::OnComparisonOfValues,
+            T::ReportMostRecentDtcOnStatusChange,
+            T::ReportDtcRecordInformationOnDtcStatusChange,
+        ] {
+            let s = ResponseOnEventSubFunction::from(v);
+            assert_eq!(s, sub(ResponseOnEventTypeByte::Standard(v), false, false));
+            assert_eq!(u8::from(s), v as u8);
+        }
+    }
+
+    #[test]
+    fn sub_function_from_event_type_byte() {
+        use ResponseOnEventTypeByte as B;
+        let std = B::Standard(ResponseOnEventType::OnDtcStatusChange);
+        assert_eq!(
+            ResponseOnEventSubFunction::from(std),
+            sub(std, false, false)
+        );
+        let ext = B::Extended(0x02);
+        let s = ResponseOnEventSubFunction::from(ext);
+        assert_eq!(s, sub(ext, false, false));
+        assert_eq!(u8::from(s), 0x02);
+    }
+
+    #[test]
+    fn sub_function_builders() {
+        let base = ResponseOnEventSubFunction::from(ResponseOnEventType::StartResponseOnEvent);
+        let s = base.with_storage_state(true);
+        assert!(s.storage_state);
+        assert!(!s.suppress_pos_rsp_msg);
+        assert_eq!(u8::from(s), 0x45);
+        let s = s.with_storage_state(false);
+        assert_eq!(s, base);
+
+        let p = base.with_suppress_pos_rsp_msg(true);
+        assert!(!p.storage_state);
+        assert!(p.suppress_pos_rsp_msg);
+        assert_eq!(u8::from(p), 0x85);
+        assert_eq!(p.with_suppress_pos_rsp_msg(false), base);
+
+        let both = base
+            .with_storage_state(true)
+            .with_suppress_pos_rsp_msg(true);
+        assert_eq!(u8::from(both), 0xC5);
+        assert_eq!(
+            both.with_storage_state(false)
+                .with_suppress_pos_rsp_msg(false),
+            base
+        );
+    }
+
+    #[test]
+    fn sub_function_const_builders() {
+        const X: ResponseOnEventSubFunction = ResponseOnEventSubFunction::new(
+            ResponseOnEventTypeByte::Standard(ResponseOnEventType::StartResponseOnEvent),
+        )
+        .with_storage_state(true)
+        .with_suppress_pos_rsp_msg(true);
+        assert_eq!(u8::from(X), 0xC5);
     }
 
     #[test]
