@@ -46,6 +46,10 @@ pub enum UdsError {
     RequestOutOfRange = 0x31,
     /// The request could not be completed due to security access being denied.
     SecurityAccessDenied = 0x33,
+    /// The requested service requires authentication of the client
+    ///
+    /// Added in ISO 14229-1:2020.
+    AuthenticationRequired = 0x34,
     /// The key sent from [`SecurityOperation::SendKey`] was invalid
     InvalidKey = 0x35,
     /// The client has tried to obtain security access to the ECU too many times with
@@ -54,6 +58,74 @@ pub enum UdsError {
     /// The client has tried to request `seed_key`'s too quickly, before the ECU timeout's period
     /// has expired
     RequiredTimeDelayNotExpired = 0x37,
+    /// The requested service must be transmitted using `SecuredDataTransmission`
+    ///
+    /// Added in ISO 14229-1:2020.
+    SecureDataTransmissionRequired = 0x38,
+    /// The requested message is not allowed to be transmitted using `SecuredDataTransmission`
+    ///
+    /// Added in ISO 14229-1:2020.
+    SecureDataTransmissionNotAllowed = 0x39,
+    /// Verification of the secured data failed
+    ///
+    /// Added in ISO 14229-1:2020.
+    SecureDataVerificationFailed = 0x3A,
+    /// Certificate verification failed: invalid time period
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidTimePeriod = 0x50,
+    /// Certificate verification failed: invalid signature
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidSignature = 0x51,
+    /// Certificate verification failed: invalid chain of trust
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidChainOfTrust = 0x52,
+    /// Certificate verification failed: invalid type
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidType = 0x53,
+    /// Certificate verification failed: invalid format
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidFormat = 0x54,
+    /// Certificate verification failed: invalid content
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidContent = 0x55,
+    /// Certificate verification failed: invalid scope
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidScope = 0x56,
+    /// Certificate verification failed: invalid (revoked) certificate
+    ///
+    /// Added in ISO 14229-1:2020.
+    CertificateVerificationFailedInvalidCertificate = 0x57,
+    /// Ownership verification failed
+    ///
+    /// Added in ISO 14229-1:2020.
+    OwnershipVerificationFailed = 0x58,
+    /// The challenge could not be calculated by the server
+    ///
+    /// Added in ISO 14229-1:2020.
+    ChallengeCalculationFailed = 0x59,
+    /// The server could not set the access rights
+    ///
+    /// Added in ISO 14229-1:2020.
+    SettingAccessRightsFailed = 0x5A,
+    /// The server could not create or derive a session key
+    ///
+    /// Added in ISO 14229-1:2020.
+    SessionKeyCreationDerivationFailed = 0x5B,
+    /// The server could not use the provided configuration data
+    ///
+    /// Added in ISO 14229-1:2020.
+    ConfigurationDataUsageFailed = 0x5C,
+    /// De-authentication failed; the server may still be unprotected
+    ///
+    /// Added in ISO 14229-1:2020.
+    DeAuthenticationFailed = 0x5D,
     /// The ECU cannot accept the requested upload/download request due to a fault condition
     UploadDownloadNotAccepted = 0x70,
     /// The ECU has halted data transfer due to a fault condition
@@ -107,4 +179,97 @@ pub enum UdsError {
     VoltageTooHigh = 0x92,
     /// Voltage is too low
     VoltageTooLow = 0x93,
+    /// A resource required by the request is temporarily not available
+    ///
+    /// Added in ISO 14229-1:2020.
+    ResourceTemporarilyNotAvailable = 0x94,
+}
+
+impl UdsError {
+    /// Returns `true` if `nrc` is in the range `0xF0..=0xFE`, which ISO 14229-1 (Table A.1) reserves for
+    /// vehicle-manufacturer-specific "conditions not correct" codes.
+    ///
+    /// Such codes have no ISO-defined meaning and are never represented by a `UdsError` variant;
+    /// they appear as [`UdsErrorByte::Extended`](crate::ByteWrapper::Extended).
+    #[must_use]
+    pub const fn is_vehicle_manufacturer_specific(nrc: u8) -> bool {
+        matches!(nrc, 0xF0..=0xFE)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::uds::{UdsError, UdsErrorByte};
+    use crate::ByteWrapper::Extended;
+
+    #[test]
+    fn new_variant_values() {
+        assert_eq!(UdsError::AuthenticationRequired as u8, 0x34);
+        assert_eq!(UdsError::SecureDataTransmissionRequired as u8, 0x38);
+        assert_eq!(UdsError::SecureDataTransmissionNotAllowed as u8, 0x39);
+        assert_eq!(UdsError::SecureDataVerificationFailed as u8, 0x3A);
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidTimePeriod as u8,
+            0x50
+        );
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidSignature as u8,
+            0x51
+        );
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidChainOfTrust as u8,
+            0x52
+        );
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidType as u8,
+            0x53
+        );
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidFormat as u8,
+            0x54
+        );
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidContent as u8,
+            0x55
+        );
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidScope as u8,
+            0x56
+        );
+        assert_eq!(
+            UdsError::CertificateVerificationFailedInvalidCertificate as u8,
+            0x57
+        );
+        assert_eq!(UdsError::OwnershipVerificationFailed as u8, 0x58);
+        assert_eq!(UdsError::ChallengeCalculationFailed as u8, 0x59);
+        assert_eq!(UdsError::SettingAccessRightsFailed as u8, 0x5A);
+        assert_eq!(UdsError::SessionKeyCreationDerivationFailed as u8, 0x5B);
+        assert_eq!(UdsError::ConfigurationDataUsageFailed as u8, 0x5C);
+        assert_eq!(UdsError::DeAuthenticationFailed as u8, 0x5D);
+        assert_eq!(UdsError::ResourceTemporarilyNotAvailable as u8, 0x94);
+    }
+
+    #[test]
+    fn unassigned_codes_are_not_variants() {
+        assert!(UdsError::try_from(0x00).is_err());
+        assert!(UdsError::try_from(0xF0).is_err());
+        assert_eq!(UdsErrorByte::from(0xF0), Extended(0xF0));
+        for nrc in [0x3B, 0x4F, 0x5E, 0x8E, 0x95] {
+            assert!(
+                UdsError::try_from(nrc).is_err(),
+                "{nrc:#04X} should not be a variant"
+            );
+        }
+    }
+
+    #[test]
+    fn vehicle_manufacturer_specific_range() {
+        assert!(UdsError::is_vehicle_manufacturer_specific(0xF0));
+        assert!(UdsError::is_vehicle_manufacturer_specific(0xF5));
+        assert!(UdsError::is_vehicle_manufacturer_specific(0xFE));
+        assert!(!UdsError::is_vehicle_manufacturer_specific(0xEF));
+        assert!(!UdsError::is_vehicle_manufacturer_specific(0xFF));
+        assert!(!UdsError::is_vehicle_manufacturer_specific(0x00));
+        assert!(!UdsError::is_vehicle_manufacturer_specific(0x78));
+    }
 }

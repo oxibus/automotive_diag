@@ -327,3 +327,22 @@ generate_enum! {
         DateAndTime4 = 0x59,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ScalingExtension;
+
+    #[test]
+    fn test_postfix_and_prefix() {
+        assert_eq!(ScalingExtension::Meter.get_postfix(), Some("m"));
+        assert_eq!(ScalingExtension::Meter.get_prefix(), None);
+        assert_eq!(ScalingExtension::Week.get_postfix(), Some("W"));
+        assert_eq!(ScalingExtension::Week.get_prefix(), None);
+        assert_eq!(ScalingExtension::Exa.get_prefix(), Some("E"));
+        assert_eq!(ScalingExtension::Exa.get_postfix(), None);
+        assert_eq!(ScalingExtension::Giga.get_prefix(), Some("G"));
+        assert_eq!(ScalingExtension::Giga.get_postfix(), None);
+        assert_eq!(ScalingExtension::NoUnit.get_postfix(), None);
+        assert_eq!(ScalingExtension::NoUnit.get_prefix(), None);
+    }
+}
