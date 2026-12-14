@@ -13,7 +13,7 @@ the [Unified Diagnostic Services](https://en.wikipedia.org/wiki/Unified_Diagnost
 [KWP2000](https://en.wikipedia.org/wiki/Keyword_Protocol_2000) (ISO-142330),
 [OBD-II](https://en.wikipedia.org/wiki/On-board_diagnostics) (ISO-9141)
 and [DoIP](https://automotivevehicletesting.com/vehicle-diagnostics/doip/) (ISO-13400) diagnostic
-specifications for the road vehicles in Rust. Optionally supports `defmt`, `serde`, and `pyo3`. See features section in the `Cargo.toml` file.
+specifications for the road vehicles in Rust. Optionally supports `bin-proto`, `defmt`, `serde`, and `pyo3`. See features section in the `Cargo.toml` file. The `bin-proto` feature requires Rust 1.100 or newer; all other features support the crate's MSRV (`rust-version` in `Cargo.toml`).
 
 Most features have been implemented and documented to handle the most common diagnostic commands and responses.
 If you find a missing feature, please open an issue or better yet, a pull request.

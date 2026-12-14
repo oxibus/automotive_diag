@@ -4,8 +4,10 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -15,6 +17,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - if: github.event_name != 'release' && github.event_name != 'workflow_dispatch'
@@ -26,25 +29,28 @@ jobs:
   test-msrv:
     name: Test MSRV
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - if: github.event_name != 'release' && github.event_name != 'workflow_dispatch'
-        uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
-        with: { tool: 'just' }
+        with: { tool: 'just,cargo-binstall,cargo-minimal-versions,cargo-hack' }
       - name: Read MSRV
         id: msrv
         run: echo "value=$(just get-msrv)" >> $GITHUB_OUTPUT
+      - name: Install nightly Rust for minimal dependency resolution
+        uses: dtolnay/rust-toolchain@stable
+        with: { toolchain: nightly }
       - name: Install MSRV Rust ${{ steps.msrv.outputs.value }}
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ steps.msrv.outputs.value }}
-      - run: just ci_mode=0 ci-test-msrv  # Ignore warnings in MSRV
+      - run: just ci-test-msrv
 
   coverage:
     name: Code Coverage
     if: github.event_name != 'release'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
@@ -61,9 +67,11 @@ jobs:
   # This job checks if any of the previous jobs failed or were canceled.
   # This approach also allows some jobs to be skipped if they are not needed.
   ci-passed:
+    permissions: {}
     needs: [ test, test-msrv ]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Result of the needed steps
         run: echo "${{ toJSON(needs) }}"
@@ -80,6 +88,7 @@ jobs:
       && github.ref == 'refs/heads/main'
       && github.repository_owner == 'oxibus'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
       id-token: write
