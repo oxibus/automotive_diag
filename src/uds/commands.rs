@@ -124,6 +124,56 @@ impl UdsCommand {
     pub const fn positive_response_sid(self) -> u8 {
         self as u8 | POSITIVE_RESPONSE_SID_OFFSET
     }
+
+    /// Returns `true` if requests of this service carry a `SubFunction` parameter, i.e. bit 7 of
+    /// the byte after the SID is the `suppressPosRspMsgIndicationBit` and bits 6..0 hold the
+    /// sub-function value (ISO 14229-1:2020 9.2.2, Table 11).
+    ///
+    /// For services that return `false`, the byte after the SID (if any) is ordinary data and
+    /// must not be split into a suppress bit and a value. Examples are the `transmissionMode` of
+    /// `ReadDataByPeriodicIdentifier`, the `inputOutputControlParameter` of
+    /// `InputOutputControlByIdentifier`, or the first byte of a `dataIdentifier`.
+    ///
+    /// Notes:
+    /// - For `RoutineControl`, the `routineControlType` is the sub-function and the
+    ///   `routineIdentifier` that follows is data.
+    /// - `ResponseOnEvent` additionally uses bit 6 of the byte as `storageState`.
+    /// - `AccessTimingParameter` is not part of the 2020 edition; in earlier editions it had a
+    ///   sub-function, so it is reported as `true`.
+    ///
+    /// See ISO 14229-1:2020 clauses 10 to 15 for the request definition of each service.
+    #[must_use]
+    pub const fn has_sub_function(self) -> bool {
+        match self {
+            Self::DiagnosticSessionControl
+            | Self::ECUReset
+            | Self::SecurityAccess
+            | Self::CommunicationControl
+            | Self::TesterPresent
+            | Self::Authentication
+            | Self::AccessTimingParameter
+            | Self::ControlDTCSetting
+            | Self::ResponseOnEvent
+            | Self::LinkControl
+            | Self::DynamicallyDefineDataIdentifier
+            | Self::ReadDTCInformation
+            | Self::RoutineControl => true,
+            Self::SecuredDataTransmission
+            | Self::ReadDataByIdentifier
+            | Self::ReadMemoryByAddress
+            | Self::ReadScalingDataByIdentifier
+            | Self::ReadDataByPeriodicIdentifier
+            | Self::WriteDataByIdentifier
+            | Self::WriteMemoryByAddress
+            | Self::ClearDiagnosticInformation
+            | Self::InputOutputControlByIdentifier
+            | Self::RequestDownload
+            | Self::RequestUpload
+            | Self::TransferData
+            | Self::RequestTransferExit
+            | Self::RequestFileTransfer => false,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -203,5 +253,71 @@ mod tests {
         for cmd in UdsCommand::iter() {
             assert_eq!(cmd.positive_response_sid(), cmd as u8 + 0x40, "{cmd:?}");
         }
+    }
+
+    #[test]
+    fn has_sub_function_table() {
+        use UdsCommand as C;
+        let table = [
+            (C::DiagnosticSessionControl, true),
+            (C::ECUReset, true),
+            (C::SecurityAccess, true),
+            (C::CommunicationControl, true),
+            (C::TesterPresent, true),
+            (C::Authentication, true),
+            (C::AccessTimingParameter, true),
+            (C::SecuredDataTransmission, false),
+            (C::ControlDTCSetting, true),
+            (C::ResponseOnEvent, true),
+            (C::LinkControl, true),
+            (C::ReadDataByIdentifier, false),
+            (C::ReadMemoryByAddress, false),
+            (C::ReadScalingDataByIdentifier, false),
+            (C::ReadDataByPeriodicIdentifier, false),
+            (C::DynamicallyDefineDataIdentifier, true),
+            (C::WriteDataByIdentifier, false),
+            (C::WriteMemoryByAddress, false),
+            (C::ClearDiagnosticInformation, false),
+            (C::ReadDTCInformation, true),
+            (C::InputOutputControlByIdentifier, false),
+            (C::RoutineControl, true),
+            (C::RequestDownload, false),
+            (C::RequestUpload, false),
+            (C::TransferData, false),
+            (C::RequestTransferExit, false),
+            (C::RequestFileTransfer, false),
+        ];
+        for (cmd, expected) in table {
+            assert_eq!(cmd.has_sub_function(), expected, "{cmd:?}");
+        }
+        assert_eq!(table.iter().filter(|(_, e)| *e).count(), 13);
+    }
+
+    #[test]
+    #[cfg(feature = "iter")]
+    fn has_sub_function_iter() {
+        use strum::IntoEnumIterator as _;
+
+        let mut count = 0;
+        for cmd in UdsCommand::iter() {
+            let expected = matches!(
+                cmd as u8,
+                0x10 | 0x11
+                    | 0x19
+                    | 0x27
+                    | 0x28
+                    | 0x29
+                    | 0x2C
+                    | 0x31
+                    | 0x3E
+                    | 0x83
+                    | 0x85
+                    | 0x86
+                    | 0x87
+            );
+            assert_eq!(cmd.has_sub_function(), expected, "{cmd:?}");
+            count += usize::from(cmd.has_sub_function());
+        }
+        assert_eq!(count, 13);
     }
 }
