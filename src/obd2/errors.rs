@@ -46,3 +46,17 @@ impl Obd2ErrorByte {
         matches!(self, Obd2ErrorByte::Extended(v) if v == 0x11 || v == 0x12 || v == 0x7E || v == 0x7F)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_not_supported() {
+        for b in [0x11, 0x12, 0x7E, 0x7F] {
+            assert!(Obd2ErrorByte::Extended(b).is_not_supported(), "{b:#04X}");
+        }
+        assert!(!Obd2ErrorByte::Extended(0x13).is_not_supported());
+        assert!(!Obd2ErrorByte::Standard(Obd2Error::GeneralReject).is_not_supported());
+    }
+}

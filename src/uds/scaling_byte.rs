@@ -132,11 +132,11 @@ where
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "bin-proto")]
+    use bin_proto::{BigEndian, BitDecodeExt as _, BitEncodeExt};
     use ScalingType::*;
 
     use super::*;
-    #[cfg(feature = "bin-proto")]
-    use bin_proto::{BigEndian, BitDecodeExt as _, BitEncodeExt};
 
     #[test]
     fn test_scaling_byte() {
@@ -144,6 +144,16 @@ mod tests {
         assert_eq!(u8::from(Scaling::new(SignedNumeric, 1).unwrap()), 0x11);
         assert!(Scaling::new(SignedNumeric, 0).is_err());
         assert!(Scaling::new(Bcd, 1).is_err());
+    }
+
+    #[test]
+    fn test_scaling_new_size_bounds() {
+        assert_eq!(
+            Scaling::new(UnsignedNumeric, 0x10),
+            Err("Invalid size, expecting between 0 and 15.")
+        );
+        assert_eq!(u8::from(Scaling::new(Ascii, 0x0F).unwrap()), 0x6F);
+        assert!(Scaling::new(UnsignedNumeric, 0x0F).is_err());
     }
 
     #[test]

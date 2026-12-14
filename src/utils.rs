@@ -177,7 +177,10 @@ macro_rules! python_test {
         $crate::utils::python_test!($ns, $enum_name, $val1, $val1 =>
             format!(r"
 assert a == enm.{}
-assert a == b", stringify!($val1)));
+assert a == b
+assert int(a) == int(b)
+assert repr(a) == repr(b)
+", stringify!($val1)));
     };
 
     ($ns:ident, $enum_name:ident, $val1:ident, $val2:ident) => {
@@ -185,7 +188,19 @@ assert a == b", stringify!($val1)));
             format!(r"
 assert a == enm.{}
 assert b == enm.{}
-assert a != b", stringify!($val1), stringify!($val2)));
+assert a != b
+assert int(a) != int(b)
+assert repr(a) != repr(b)
+assert a == int(a)
+assert a != int(b)
+assert a != None
+assert a != 'a'
+try:
+    a < b
+    raise AssertionError('ordering must not be supported')
+except TypeError:
+    pass
+", stringify!($val1), stringify!($val2)));
     };
 
     ($ns:ident, $enum_name:ident, $val1:ident, $val2:ident => $code:expr) => {
@@ -202,6 +217,28 @@ assert a != b", stringify!($val1), stringify!($val2)));
                     let enm = py.get_type::<$crate::$ns::$enum_name>();
                     pyo3::py_run!(py, a b enm, &$code)
                 })
+            }
+
+            /// The generated `__int__` / `__repr__` slots must report a borrow error
+            /// (not crash) while the object is mutably borrowed from Rust.
+            #[test]
+            fn test_py_borrowed() {
+                use pyo3::exceptions::PyRuntimeError;
+                use pyo3::types::PyAnyMethods as _;
+
+                Python::initialize();
+                Python::attach(|py| {
+                    let a = Py::new(py, $crate::$ns::$enum_name::$val1).unwrap();
+                    let a = a.bind(py);
+                    let guard = a.borrow_mut();
+                    for method in ["__int__", "__repr__"] {
+                        let err = a.as_any().call_method0(method).unwrap_err();
+                        assert!(err.is_instance_of::<PyRuntimeError>(py), "{method}: {err}");
+                    }
+                    drop(guard);
+                    assert!(a.as_any().call_method0("__int__").is_ok());
+                    assert!(a.as_any().call_method0("__repr__").is_ok());
+                });
             }
         }
     };
@@ -279,3 +316,63 @@ pub(crate) use enum_byte_wrapper;
 pub(crate) use enum_impls;
 pub(crate) use enum_wrapper;
 pub(crate) use python_test;
+
+#[cfg(all(test, feature = "std"))]
+mod tests {
+    use super::ByteWrapper;
+
+    #[test]
+    fn test_byte_wrapper_debug() {
+        assert_eq!(format!("{:?}", ByteWrapper::<u8>::Standard(5)), "5");
+        assert_eq!(
+            format!("{:?}", ByteWrapper::<u8>::Extended(0xAB)),
+            "Extended(0xAB)"
+        );
+        assert_eq!(
+            format!("{:?}", ByteWrapper::<u8>::Extended(0x05)),
+            "Extended(0x05)"
+        );
+    }
+}
+
+#[cfg(all(test, feature = "defmt"))]
+mod defmt_tests {
+    use super::ByteWrapper;
+
+    fn idx() -> u16 {
+        defmt::export::fetch_string_index()
+    }
+
+    #[test]
+    fn extended_format() {
+        let base = idx();
+        let _ = defmt::export::fetch_bytes();
+        defmt::Format::format(
+            &ByteWrapper::<u8>::Extended(0xAB),
+            defmt::export::make_formatter(),
+        );
+        let [a, b] = base.to_le_bytes();
+        let [c, d] = (base + 1).to_le_bytes();
+        // "Extended({:#04X})" index, "{=u8}" index, raw byte
+        assert_eq!(defmt::export::fetch_bytes().as_slice(), &[a, b, c, d, 0xAB]);
+    }
+
+    #[test]
+    fn standard_delegates() {
+        let _ = defmt::export::fetch_bytes();
+        let base = idx();
+        defmt::Format::format(&5u8, defmt::export::make_formatter());
+        let direct = defmt::export::fetch_bytes();
+        let [a, b] = base.to_le_bytes();
+        assert_eq!(direct.as_slice(), &[a, b, 5]);
+
+        let base = idx();
+        defmt::Format::format(
+            &ByteWrapper::<u8>::Standard(5),
+            defmt::export::make_formatter(),
+        );
+        let wrapped = defmt::export::fetch_bytes();
+        let [a, b] = base.to_le_bytes();
+        assert_eq!(wrapped.as_slice(), &[a, b, 5]);
+    }
+}

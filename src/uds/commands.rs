@@ -1,9 +1,21 @@
 use crate::utils::{enum_wrapper, python_test};
 
+/// Negative response service identifier (`A_NR_SI`), ISO 14229-1:2020 8.5 and Table 2.
+pub const NEGATIVE_RESPONSE_SID: u8 = 0x7F;
+
+/// Offset (SI bit 6) added to a request service identifier to form its positive response
+/// identifier, ISO 14229-1:2020 8.4 (Table 2, NOTE).
+/// (Periodic responses of `ReadDataByPeriodicIdentifier` are the documented exception.)
+pub const POSITIVE_RESPONSE_SID_OFFSET: u8 = 0x40;
+
+/// `suppressPosRspMsgIndicationBit` (bit 7 of the sub-function byte),
+/// ISO 14229-1:2020 9.2.2, Table 11.
+pub const SUPPRESS_POS_RSP_MSG_INDICATION_BIT: u8 = 0x80;
+
 // The display constant ensures we do not accidentally change doc strings below.
 // We treat them as display strings too, so a change to the first line of the doc str is a code change.
 // Use `just bless` to update the expected value.
-enum_wrapper!(uds, UdsCommand, UdsCommandByte, display = @"2468007968532925220");
+enum_wrapper!(uds, UdsCommand, UdsCommandByte, display = @"613683437310915698");
 python_test!(uds, UdsCommand, DiagnosticSessionControl, ECUReset);
 
 /// UDS Command Service IDs
@@ -40,6 +52,12 @@ pub enum UdsCommand {
     ///
     /// See also [`crate::uds::AuthenticationSubFunction`].
     Authentication = 0x29,
+    /// The client requests to read or modify the timing parameters of the server(s).
+    ///
+    /// Defined in ISO 14229-1:2006 and ISO 14229-1:2013, removed from the 2020 edition.
+    ///
+    /// See also [`crate::uds::TimingParameterAccessType`].
+    AccessTimingParameter = 0x83,
     /// The client uses this service to perform data transmission with an extended data link security.
     SecuredDataTransmission = 0x84,
     /// The client controls the setting of DTCs in the server.
@@ -98,16 +116,27 @@ pub enum UdsCommand {
     RequestFileTransfer = 0x38,
 }
 
-#[cfg(all(test, feature = "serde"))]
+impl UdsCommand {
+    /// Positive response service identifier for this request (`SID | 0x40`),
+    /// ISO 14229-1:2020 8.4.
+    #[must_use]
+    pub const fn positive_response_sid(self) -> u8 {
+        self as u8 | POSITIVE_RESPONSE_SID_OFFSET
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
+    #[cfg(feature = "serde")]
     #[derive(serde::Serialize, serde::Deserialize)]
     struct TestStruct {
         command: UdsCommand,
         command_byte: UdsCommandByte,
     }
 
+    #[cfg(feature = "serde")]
     #[test]
     fn test_serde() {
         let test = TestStruct {
@@ -125,5 +154,53 @@ mod tests {
 
         assert_eq!(test.command, deserialized.command);
         assert_eq!(test.command_byte, deserialized.command_byte);
+    }
+
+    #[test]
+    fn test_access_timing_parameter() {
+        assert_eq!(UdsCommand::AccessTimingParameter as u8, 0x83);
+        assert_eq!(
+            UdsCommandByte::from(0x83),
+            UdsCommandByte::Standard(UdsCommand::AccessTimingParameter)
+        );
+        // The negative response SID is not a service.
+        assert!(UdsCommand::try_from(NEGATIVE_RESPONSE_SID).is_err());
+    }
+
+    #[test]
+    #[cfg(feature = "iter")]
+    fn test_access_timing_parameter_iter() {
+        use strum::IntoEnumIterator as _;
+        assert!(UdsCommand::iter().any(|c| c == UdsCommand::AccessTimingParameter));
+    }
+
+    #[test]
+    fn const_values() {
+        assert_eq!(NEGATIVE_RESPONSE_SID, 0x7F);
+        assert_eq!(POSITIVE_RESPONSE_SID_OFFSET, 0x40);
+        assert_eq!(SUPPRESS_POS_RSP_MSG_INDICATION_BIT, 0x80);
+    }
+
+    #[test]
+    fn positive_response_sid_golden() {
+        assert_eq!(
+            UdsCommand::DiagnosticSessionControl.positive_response_sid(),
+            0x50
+        );
+        assert_eq!(
+            UdsCommand::ReadDataByIdentifier.positive_response_sid(),
+            0x62
+        );
+        assert_eq!(UdsCommand::LinkControl.positive_response_sid(), 0xC7);
+    }
+
+    #[test]
+    #[cfg(feature = "iter")]
+    fn positive_response_sid_all() {
+        use strum::IntoEnumIterator as _;
+
+        for cmd in UdsCommand::iter() {
+            assert_eq!(cmd.positive_response_sid(), cmd as u8 + 0x40, "{cmd:?}");
+        }
     }
 }
