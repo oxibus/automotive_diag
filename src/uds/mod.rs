@@ -23,6 +23,7 @@ mod scaling_byte;
 mod scaling_byte_ext;
 mod security_access;
 mod session_types;
+mod sub_function;
 
 pub use access_timing::*;
 pub use authentication::*;
@@ -47,3 +48,4 @@ pub use scaling_byte::*;
 pub use scaling_byte_ext::*;
 pub use security_access::*;
 pub use session_types::*;
+pub use sub_function::*;
