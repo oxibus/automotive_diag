@@ -17,6 +17,7 @@ python_test!(uds, DtcFormatIdentifier, SaeJ2012DaFormat00, Iso14229Format);
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum DtcFormatIdentifier {
     /// SAE J2012-DA DTC format 00
     ///

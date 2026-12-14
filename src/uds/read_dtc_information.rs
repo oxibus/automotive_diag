@@ -22,6 +22,7 @@ python_test!(
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[allow(clippy::doc_markdown, clippy::enum_variant_names)]
+#[non_exhaustive]
 pub enum DtcSubFunction {
     /// This function takes a 1-byte DTCStatusMask
     ReportNumberOfDtcByStatusMask = 0x01,

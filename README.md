@@ -25,7 +25,7 @@ The long-term goal is to provide all core functionality for message definitions 
 All values are presented as Rust `enum`, and can be converted to/from their underlying numeric values using
 the `T::from_repr(u8)` and `u8::from(value)`. Most enums also have a corresponding `...Byte` enums as
 `ByteWrapper<T>` to
-handle the non-standard `Extended(u8)` values in addition to the defined `Standand(T)` ones.
+handle the non-standard `Extended(u8)` values in addition to the defined `Standard(T)` ones.
 
 ```rust
 use automotive_diag::ByteWrapper::{Extended, Standard};
@@ -50,6 +50,8 @@ fn handle_cmd_byte(cmd: u8) {
     }
 }
 ```
+
+Most enums are marked `#[non_exhaustive]`, so new values defined by future revisions of the ISO standards can be added without a breaking change. When matching on them (directly or inside `Standard(..)`), include a wildcard `_` arm.
 
 ## Development
 

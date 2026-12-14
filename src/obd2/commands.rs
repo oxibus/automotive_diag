@@ -14,6 +14,7 @@ python_test!(obd2, Obd2Command, Service01, Service02);
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum Obd2Command {
     /// Service 01 - Show current data
     Service01 = 0x01,

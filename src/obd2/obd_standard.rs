@@ -16,6 +16,7 @@ python_test!(obd2, ObdStandard, OBD_II_CARB, OBD_EPA);
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[allow(clippy::doc_markdown, clippy::upper_case_acronyms)]
+#[non_exhaustive]
 pub enum ObdStandard {
     /// OBD-II as defined by the CARB
     OBD_II_CARB = 1,

@@ -21,6 +21,7 @@ python_test!(doip, ProtocolVersion, V2010, V2012);
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum ProtocolVersion {
     /// `DoIP` Payload Version: ISO-13400 2010 Version
     V2010 = 0x01,
