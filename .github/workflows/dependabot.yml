@@ -1,9 +1,15 @@
 name: Dependabot auto-merge
 on: pull_request
 
+# The built-in token is only used to read PR metadata; approving and merging use RELEASE_PLZ_TOKEN
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   dependabot:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.actor == 'dependabot[bot]'
     steps:
       - name: Dependabot metadata

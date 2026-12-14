@@ -5,6 +5,7 @@ updates:
   - package-ecosystem: github-actions
     directory: '/'
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       all-actions-version-updates:
         applies-to: version-updates
@@ -17,6 +18,7 @@ updates:
   - package-ecosystem: cargo
     directory: '/'
     schedule: { interval: daily, time: '02:00' }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 10
     groups:
       all-cargo-version-updates:

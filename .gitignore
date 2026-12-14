@@ -10,3 +10,15 @@ venv/
 
 # This is a library, no lock
 Cargo.lock
+**/*.bak
+*.iml
+*.pyc
+.DS_Store
+.envrc
+.pytest_cache/
+.venv/
+__pycache__/
+rustc-ice-*.txt
+# insta leftovers (never commit these)
+*.pending-snap
+*.snap.new
