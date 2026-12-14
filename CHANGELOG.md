@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/oxibus/automotive_diag/compare/v0.1.29...v0.2.0) - 2026-12-14
+
+### Added
+
+- *(uds)* add UdsCommand::has_sub_function() and SubFunctionByte ([#105](https://github.com/oxibus/automotive_diag/pull/105))
+- *(uds)* add ResponseOnEventSubFunction decoded sub-function byte ([#104](https://github.com/oxibus/automotive_diag/pull/104))
+- [**breaking**] mark protocol enums #[non_exhaustive] ([#103](https://github.com/oxibus/automotive_diag/pull/103))
+- *(uds)* add missing ISO 14229-1 NRCs, DTC sub-fns, DTC masks, SID 0x83 ([#102](https://github.com/oxibus/automotive_diag/pull/102))
+
+### Other
+
+- *(deps)* update pyo3 requirement from 0.29.2 to 0.30.1 in the all-cargo-version-updates group across 1 directory ([#100](https://github.com/oxibus/automotive_diag/pull/100))
+- *(deps)* [**breaking**] bump bin-proto to 1.x and refresh CI/justfile hygiene ([#99](https://github.com/oxibus/automotive_diag/pull/99))
+
 ## [0.1.29](https://github.com/oxibus/automotive_diag/compare/v0.1.28...v0.1.29) - 2026-08-19
 
 ### Fixed
