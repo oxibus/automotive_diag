@@ -53,6 +53,91 @@ impl ResponseOnEventType {
     pub const EVENT_TYPE_MASK: u8 = 0x3F;
 }
 
+/// Decoded form of the [`UdsCommand::ResponseOnEvent`](crate::uds::UdsCommand::ResponseOnEvent)
+/// sub-function byte (ISO 14229-1:2020 10.9.2.2).
+///
+/// The byte packs three independent fields:
+/// - bits 5..0: the event type (Table 140), kept as a [`ResponseOnEventTypeByte`] so values
+///   outside the known set survive as `Extended`,
+/// - bit 6: the storage state (Table 139), `true` meaning the event is to be stored,
+/// - bit 7: the suppress-positive-response indication bit (9.2.2, Table 11).
+///
+/// Decoding with [`From<u8>`] is lossless for all 256 byte values. Encoding back to `u8` only
+/// uses the low 6 bits of the event type: an `Extended(x)` with `x > 0x3F` is truncated, so bits
+/// 6 and 7 of the result always come from the boolean fields.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct ResponseOnEventSubFunction {
+    /// Event type, bits 5..0 (Table 140).
+    pub event_type: ResponseOnEventTypeByte,
+    /// Storage state, bit 6 (Table 139): `true` means the event is stored.
+    pub storage_state: bool,
+    /// Suppress-positive-response indication, bit 7 (9.2.2, Table 11).
+    pub suppress_pos_rsp_msg: bool,
+}
+
+impl Default for ResponseOnEventSubFunction {
+    /// Stop-response-on-event, event not stored, positive response not suppressed (byte `0x00`).
+    fn default() -> Self {
+        Self {
+            event_type: ResponseOnEventTypeByte::Standard(ResponseOnEventType::StopResponseOnEvent),
+            storage_state: false,
+            suppress_pos_rsp_msg: false,
+        }
+    }
+}
+
+impl From<u8> for ResponseOnEventSubFunction {
+    fn from(value: u8) -> Self {
+        Self {
+            event_type: ResponseOnEventTypeByte::from(value & ResponseOnEventType::EVENT_TYPE_MASK),
+            storage_state: value & ResponseOnEventType::STORAGE_STATE_BIT != 0,
+            suppress_pos_rsp_msg: value & crate::uds::SUPPRESS_POS_RSP_MSG_INDICATION_BIT != 0,
+        }
+    }
+}
+
+impl From<ResponseOnEventSubFunction> for u8 {
+    /// Packs the fields into a sub-function byte. The event type is truncated to its low 6 bits.
+    fn from(value: ResponseOnEventSubFunction) -> Self {
+        let mut byte = u8::from(value.event_type) & ResponseOnEventType::EVENT_TYPE_MASK;
+        if value.storage_state {
+            byte |= ResponseOnEventType::STORAGE_STATE_BIT;
+        }
+        if value.suppress_pos_rsp_msg {
+            byte |= crate::uds::SUPPRESS_POS_RSP_MSG_INDICATION_BIT;
+        }
+        byte
+    }
+}
+
+#[cfg(feature = "bin-proto")]
+impl<E, Ctx> bin_proto::BitEncode<E, Ctx> for ResponseOnEventSubFunction
+where
+    E: bin_proto::Endianness,
+{
+    fn encode<W>(&self, write: &mut W, ctx: &mut Ctx, (): ()) -> bin_proto::Result<()>
+    where
+        W: bin_proto::BitWrite + ?Sized,
+    {
+        <u8 as bin_proto::BitEncode<E, _>>::encode(&u8::from(*self), write, ctx, ())
+    }
+}
+
+#[cfg(feature = "bin-proto")]
+impl<E, Ctx> bin_proto::BitDecode<E, Ctx> for ResponseOnEventSubFunction
+where
+    E: bin_proto::Endianness,
+{
+    fn decode<R>(read: &mut R, ctx: &mut Ctx, (): ()) -> bin_proto::Result<Self>
+    where
+        R: bin_proto::BitRead + ?Sized,
+    {
+        <u8 as bin_proto::BitDecode<E, _>>::decode(read, ctx, ()).map(Self::from)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,6 +174,160 @@ mod tests {
                 | T::STORAGE_STATE_BIT
                 | crate::uds::SUPPRESS_POS_RSP_MSG_INDICATION_BIT,
             0xFF
+        );
+    }
+
+    fn sub(
+        event_type: ResponseOnEventTypeByte,
+        storage: bool,
+        suppress: bool,
+    ) -> ResponseOnEventSubFunction {
+        ResponseOnEventSubFunction {
+            event_type,
+            storage_state: storage,
+            suppress_pos_rsp_msg: suppress,
+        }
+    }
+
+    #[test]
+    fn sub_function_round_trip_all_bytes() {
+        for b in 0..=0xFF_u8 {
+            let d = ResponseOnEventSubFunction::from(b);
+            assert_eq!(u8::from(d), b);
+            assert_eq!(d.event_type, ResponseOnEventTypeByte::from(b & 0x3F));
+        }
+    }
+
+    #[test]
+    fn sub_function_bit_isolation() {
+        for b in 0..=0xFF_u8 {
+            let d = ResponseOnEventSubFunction::from(b);
+            let s = ResponseOnEventSubFunction::from(b ^ 0x40);
+            assert_eq!(s.event_type, d.event_type);
+            assert_eq!(s.storage_state, !d.storage_state);
+            assert_eq!(s.suppress_pos_rsp_msg, d.suppress_pos_rsp_msg);
+            let p = ResponseOnEventSubFunction::from(b ^ 0x80);
+            assert_eq!(p.event_type, d.event_type);
+            assert_eq!(p.storage_state, d.storage_state);
+            assert_eq!(p.suppress_pos_rsp_msg, !d.suppress_pos_rsp_msg);
+        }
+    }
+
+    #[test]
+    fn sub_function_explicit_decodes() {
+        use ResponseOnEventType as T;
+        assert_eq!(
+            ResponseOnEventSubFunction::from(0x45),
+            sub(
+                ResponseOnEventTypeByte::Standard(T::StartResponseOnEvent),
+                true,
+                false
+            )
+        );
+        assert_eq!(
+            ResponseOnEventSubFunction::from(0x81),
+            sub(
+                ResponseOnEventTypeByte::Standard(T::OnDtcStatusChange),
+                false,
+                true
+            )
+        );
+        assert_eq!(
+            ResponseOnEventSubFunction::from(0x02),
+            sub(ResponseOnEventTypeByte::Extended(0x02), false, false)
+        );
+    }
+
+    #[test]
+    fn sub_function_extended_masking() {
+        use crate::utils::ByteWrapper::Extended;
+        assert_eq!(u8::from(sub(Extended(0xFF), false, false)), 0x3F);
+        assert_eq!(u8::from(sub(Extended(0xC2), false, false)), 0x02);
+        assert_eq!(u8::from(sub(Extended(0xC2), true, false)), 0x42);
+        assert_eq!(u8::from(sub(Extended(0xC2), false, true)), 0x82);
+    }
+
+    #[test]
+    fn sub_function_default() {
+        let d = ResponseOnEventSubFunction::default();
+        assert_eq!(
+            d.event_type,
+            ResponseOnEventTypeByte::Standard(ResponseOnEventType::StopResponseOnEvent)
+        );
+        assert!(!d.storage_state);
+        assert!(!d.suppress_pos_rsp_msg);
+        assert_eq!(u8::from(d), 0x00);
+    }
+
+    #[test]
+    #[cfg(feature = "bin-proto")]
+    #[allow(clippy::unwrap_used)]
+    fn sub_function_bin_proto_round_trip() {
+        for byte in 0x00_u8..=0xFF {
+            let v = ResponseOnEventSubFunction::from(byte);
+            let mut buf = [0; 1];
+            assert_eq!(
+                1,
+                bin_proto::BitEncodeExt::encode_bytes_buf::<bin_proto::BigEndian>(&v, &mut buf)
+                    .unwrap()
+            );
+            assert_eq!(byte, buf[0]);
+            assert_eq!(
+                v,
+                <ResponseOnEventSubFunction as bin_proto::BitDecodeExt>::decode_all_bytes::<
+                    bin_proto::BigEndian,
+                >(&[byte])
+                .unwrap()
+            );
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    #[allow(clippy::unwrap_used)]
+    fn sub_function_serde_json() {
+        let v = ResponseOnEventSubFunction::from(0x45);
+        let json = serde_json::to_string(&v).unwrap();
+        assert_eq!(
+            json,
+            r#"{"event_type":{"Standard":"StartResponseOnEvent"},"storage_state":true,"suppress_pos_rsp_msg":false}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<ResponseOnEventSubFunction>(&json).unwrap(),
+            v
+        );
+        let v = ResponseOnEventSubFunction::from(0xC2);
+        let json = serde_json::to_string(&v).unwrap();
+        assert_eq!(
+            json,
+            r#"{"event_type":{"Extended":2},"storage_state":true,"suppress_pos_rsp_msg":true}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<ResponseOnEventSubFunction>(&json).unwrap(),
+            v
+        );
+    }
+
+    /// The derived `defmt::Format` cannot be run on the host for a `Standard` event type (the
+    /// nested enum derive hits the test-mode panic hook), so the layout is checked with an
+    /// `Extended` event type. Interned indices are relative to `fetch_string_index()`.
+    #[test]
+    #[cfg(feature = "defmt")]
+    fn sub_function_defmt_layout() {
+        let _ = defmt::export::fetch_bytes();
+        let base = defmt::export::fetch_string_index();
+        // 0x42: Extended(0x02), storage true, suppress false
+        defmt::export::fmt(&ResponseOnEventSubFunction::from(0x42));
+        let got = defmt::export::fetch_bytes();
+        let [a0, a1] = base.to_le_bytes();
+        let [b0, b1] = (base + 1).to_le_bytes();
+        let [c0, c1] = (base + 2).to_le_bytes();
+        let [d0, d1] = (base + 3).to_le_bytes();
+        // struct format index, event_type sequence tag, "Extended(..)" index, "{=u8}" index,
+        // event type byte, u16 sequence terminator, storage_state, suppress_pos_rsp_msg
+        assert_eq!(
+            got.as_slice(),
+            &[a0, a1, b0, b1, c0, c1, d0, d1, 0x02, 0, 0, 1, 0]
         );
     }
 }
