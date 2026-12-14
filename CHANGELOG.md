@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [**breaking**] mark protocol enums #[non_exhaustive] ([#103](https://github.com/oxibus/automotive_diag/pull/103))
 - *(uds)* add missing ISO 14229-1 NRCs, DTC sub-fns, DTC masks, SID 0x83 ([#102](https://github.com/oxibus/automotive_diag/pull/102))
 
+### Removed
+
+- [**breaking**] remove the deprecated `with-uds`, `with-kwp2000` and `with-obd2` feature aliases. Use the `uds`, `kwp2000` and `obd2` features instead ([#102](https://github.com/oxibus/automotive_diag/pull/102))
+
 ### Other
 
 - *(deps)* update pyo3 requirement from 0.29.2 to 0.30.1 in the all-cargo-version-updates group across 1 directory ([#100](https://github.com/oxibus/automotive_diag/pull/100))
