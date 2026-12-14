@@ -21,6 +21,7 @@ python_test!(
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum AuthenticationSubFunction {
     /// Terminates the authentication session
     DeAuthenticate = 0x00,

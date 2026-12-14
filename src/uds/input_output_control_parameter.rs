@@ -22,6 +22,7 @@ python_test!(
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum InputOutputControlParameter {
     /// Returns control of the input/output signals referenced by the dataIdentifier back to the ECU
     ReturnControlToEcu = 0x00,

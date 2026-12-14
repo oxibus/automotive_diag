@@ -18,6 +18,7 @@ python_test!(doip, PayloadType, GenericNack, VehicleIdentificationRequest);
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum PayloadType {
     /// Generic Negative Acknowledge
     GenericNack = 0x0000,

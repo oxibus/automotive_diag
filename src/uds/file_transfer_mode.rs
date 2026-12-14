@@ -13,6 +13,7 @@ python_test!(uds, FileTransferMode, AddFile, ReadFile);
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum FileTransferMode {
     /// Downloads (adds) a new file to the server at the path specified by `filePathAndName`
     AddFile = 0x01,
