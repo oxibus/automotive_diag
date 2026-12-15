@@ -23,8 +23,9 @@ impl<T: Debug> Debug for ByteWrapper<T> {
 impl<T: defmt::Format> defmt::Format for ByteWrapper<T> {
     fn format(&self, fmt: defmt::Formatter) {
         match self {
-            // For standard values, delegate to the Debug implementation of the inner type.
-            Self::Standard(v) => defmt::Format::format(v, fmt),
+            // Delegate standard values to the inner type. Derived `Format::format` is `unreachable!()`,
+            // so it must not be called directly: `write!` uses the hidden tag/data methods instead.
+            Self::Standard(v) => defmt::write!(fmt, "{}", v),
             Self::Extended(v) => defmt::write!(fmt, "Extended({:#04X})", v),
         }
     }
@@ -373,6 +374,31 @@ mod defmt_tests {
         );
         let wrapped = defmt::export::fetch_bytes();
         let [a, b] = base.to_le_bytes();
-        assert_eq!(wrapped.as_slice(), &[a, b, 5]);
+        let [c, d] = (base + 1).to_le_bytes();
+        // "{}" index, "{=u8}" tag index, raw byte
+        assert_eq!(wrapped.as_slice(), &[a, b, c, d, 5]);
+    }
+
+    /// A derived `Format::format` is `defmt::unreachable!()`, and only works via `write!`/`export::fmt`.
+    /// See <https://github.com/knurling-rs/defmt/issues/963#issuecomment-7708488499>
+    #[test]
+    #[cfg(feature = "uds")]
+    fn standard_derived_delegates() {
+        use crate::uds::UdsCommand::ECUReset;
+
+        let _ = defmt::export::fetch_bytes();
+        defmt::export::fmt(&ECUReset);
+        let direct = defmt::export::fetch_bytes();
+
+        let base = idx();
+        defmt::Format::format(
+            &ByteWrapper::Standard(ECUReset),
+            defmt::export::make_formatter(),
+        );
+        let wrapped = defmt::export::fetch_bytes();
+        let [a, b] = base.to_le_bytes();
+        // "{}" index, then the same tag index + variant data as formatting `ECUReset` directly
+        assert_eq!(wrapped[..2], [a, b]);
+        assert_eq!(wrapped[4..], direct[2..]);
     }
 }
