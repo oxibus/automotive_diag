@@ -50,7 +50,7 @@ ci-test-msrv-with-toolchain:
 
 # Test building for an embedded no_std target
 build-thumbv7em-none-eabi:  (rustup-add-target 'thumbv7em-none-eabi')
-    cargo build --target thumbv7em-none-eabi --no-default-features --features "iter,kwp2000,obd2,uds"
+    cargo build --target thumbv7em-none-eabi --no-default-features --features "defmt,doip,iter,kwp2000,obd2,uds"
 
 # Clean all build artifacts
 clean:

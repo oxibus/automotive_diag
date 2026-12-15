@@ -4,7 +4,7 @@ enum_wrapper!(
     doip,
     ProtocolVersion,
     ProtocolVersionByte,
-    display = @"15161726968649792658");
+    display = @"3809808266662376768");
 python_test!(doip, ProtocolVersion, V2010, V2012);
 
 /// Available version of the `DoIP` protocol as per ISO-13400.
@@ -34,6 +34,9 @@ pub enum ProtocolVersion {
 
     /// `DoIP` Payload Version: ISO-13400 `2019_AMD1` Version
     V2019amd1 = 0x04,
+
+    /// `DoIP` Payload Version: default value, only valid in vehicle identification requests
+    DefaultValue = 0xFF,
 }
 
 #[cfg(all(test, feature = "serde"))]
