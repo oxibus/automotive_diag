@@ -5,6 +5,7 @@ use core::fmt;
 
 use crate::utils::{
     assert_display_hash, bin_proto_word_wrapper_test, compact_enum, enum_impls, python_test,
+    range_type,
 };
 
 enum_impls!(@tests uds, DataIdentifier, u16);
@@ -133,64 +134,15 @@ compact_enum! {
     }
 }
 
-/// Generate a data identifier range type, which (like [`NonZeroU16`](core::num::NonZeroU16))
-/// can only hold the `u16` values matching the given pattern.
+/// Generate a data identifier range type with [`range_type!`], and its conversion into
+/// [`DataIdentifierWord`].
 macro_rules! did_range {
     ($(#[$doc:meta])* $variant:ident($name:ident): $range:pat) => {
-        $(#[$doc])*
-        #[doc = ""]
-        #[doc = concat!("Can only hold values in `", stringify!($range), "`.")]
-        #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-        #[cfg_attr(feature = "serde", serde(try_from = "u16", into = "u16"))]
-        pub struct $name(u16);
-
-        impl $name {
-            #[doc = concat!("Returns `Some` if `did` is in `", stringify!($range), "`, or `None` otherwise.")]
-            #[must_use]
-            pub const fn new(did: u16) -> Option<Self> {
-                match did {
-                    $range => Some(Self(did)),
-                    _ => None,
-                }
-            }
-
-            /// Returns the data identifier value.
-            #[must_use]
-            pub const fn get(self) -> u16 {
-                self.0
-            }
-        }
-
-        impl From<$name> for u16 {
-            fn from(value: $name) -> Self {
-                value.0
-            }
-        }
+        range_type!($(#[$doc])* $name(u16): $range);
 
         impl From<$name> for DataIdentifierWord {
             fn from(value: $name) -> Self {
                 Self::$variant(value)
-            }
-        }
-
-        impl TryFrom<u16> for $name {
-            type Error = &'static str;
-            fn try_from(did: u16) -> Result<Self, Self::Error> {
-                Self::new(did).ok_or(concat!("bad ", stringify!($name)))
-            }
-        }
-
-        impl fmt::Debug for $name {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                write!(f, "{}({:#06X})", stringify!($name), self.0)
-            }
-        }
-
-        #[cfg(feature = "defmt")]
-        impl defmt::Format for $name {
-            fn format(&self, fmt: defmt::Formatter) {
-                defmt::write!(fmt, "{=str}({=u16:#06X})", stringify!($name), self.0);
             }
         }
     };

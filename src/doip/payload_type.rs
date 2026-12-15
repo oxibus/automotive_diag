@@ -1,13 +1,25 @@
 use crate::utils::{
-    assert_display_hash, bin_proto_word_wrapper_test, compact_enum, enum_impls, enum_word_wrapper,
-    python_test,
+    assert_display_hash, bin_proto_word_wrapper_test, compact_enum, enum_impls, python_test,
+    range_enum,
 };
 
 enum_impls!(@tests doip, PayloadType, u16);
-enum_word_wrapper!(doip, PayloadType, PayloadTypeWord);
 bin_proto_word_wrapper_test!(doip, PayloadType, PayloadTypeWord);
 assert_display_hash!(PayloadType, @"5886519332798079216");
 python_test!(doip, PayloadType, GenericNack, VehicleIdentificationRequest);
+
+range_enum! {
+    /// Any 16-bit `DoIP` payload type: either a [`PayloadType`] defined by ISO 13400-2, or a value
+    /// of the reserved or manufacturer specific ranges.
+    pub enum PayloadTypeWord(u16) {
+        /// A payload type defined by ISO 13400-2
+        Standard(PayloadType),
+        /// Reserved by ISO: any value below `0xF000` that is not a [`PayloadType`]
+        else IsoSaeReserved(IsoSaeReservedPayloadType),
+        /// Reserved for manufacturer specific use: `0xF000..=0xFFFF`
+        VehicleManufacturerSpecific(VehicleManufacturerSpecificPayloadType) = 0xF000..=0xFFFF,
+    }
+}
 
 compact_enum! {
     /// Defines the variants of payloads available to `DoIP`.
