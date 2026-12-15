@@ -35,7 +35,7 @@ pub enum ScalingType {
     SignedFloatingPoint = 0x70,
     /// Multiple values data packet
     Packet = 0x80,
-    /// Conversion formula
+    /// Conversion formula, see [`FormulaIdentifier`](crate::uds::FormulaIdentifier)
     Formula = 0x90,
     /// Unit of presentation format
     UnitOrFormat = 0xA0,

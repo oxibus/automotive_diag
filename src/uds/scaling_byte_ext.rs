@@ -55,7 +55,11 @@ macro_rules! generate_enum {
 }
 
 generate_enum! {
-    /// Scaling data byte extensions
+    /// Scaling data byte extensions (the unit/format identifiers of ISO 14229-1:2020 Annex C.3).
+    ///
+    /// For the formula identifiers of the [`ScalingType::Formula`](crate::uds::ScalingType::Formula) scaling type, see
+    /// [`FormulaIdentifier`](crate::uds::FormulaIdentifier).
+    ///
     /// This enum is used to represent the following:
     /// 1. Measurement units
     /// 2. Format specifiers

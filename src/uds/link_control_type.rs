@@ -9,6 +9,9 @@ python_test!(
 );
 
 /// [`UdsCommand::LinkControl`](crate::uds::UdsCommand::LinkControl) sub-function definitions
+///
+/// The fixed baud-rate parameters used with [`Self::VerifyModeTransitionWithFixedParameter`]
+/// are defined by [`LinkControlModeIdentifier`](crate::uds::LinkControlModeIdentifier).
 #[repr(u8)]
 #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]
