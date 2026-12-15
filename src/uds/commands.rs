@@ -125,6 +125,18 @@ impl UdsCommand {
         self as u8 | POSITIVE_RESPONSE_SID_OFFSET
     }
 
+    /// The request service whose positive response service identifier is `sid`, i.e. the reverse
+    /// of [`Self::positive_response_sid`]. Returns `None` if `sid` is not a positive response
+    /// (bit `0x40` clear, which includes all request SIDs) or does not belong to a known service.
+    /// The negative response SID (`0x7F`) also returns `None`.
+    #[must_use]
+    pub const fn from_positive_response_sid(sid: u8) -> Option<Self> {
+        if sid & POSITIVE_RESPONSE_SID_OFFSET == 0 {
+            return None;
+        }
+        Self::from_repr(sid & !POSITIVE_RESPONSE_SID_OFFSET)
+    }
+
     /// Returns `true` if requests of this service carry a `SubFunction` parameter, i.e. bit 7 of
     /// the byte after the SID is the `suppressPosRspMsgIndicationBit` and bits 6..0 hold the
     /// sub-function value (ISO 14229-1:2020 9.2.2, Table 11).
@@ -230,6 +242,32 @@ mod tests {
         assert_eq!(NEGATIVE_RESPONSE_SID, 0x7F);
         assert_eq!(POSITIVE_RESPONSE_SID_OFFSET, 0x40);
         assert_eq!(SUPPRESS_POS_RSP_MSG_INDICATION_BIT, 0x80);
+    }
+
+    #[test]
+    fn from_positive_response_sid_round_trip() {
+        for sid in 0x00_u8..=0xFF {
+            if let Some(cmd) = UdsCommand::from_repr(sid) {
+                assert_eq!(
+                    UdsCommand::from_positive_response_sid(cmd.positive_response_sid()),
+                    Some(cmd)
+                );
+                // A request SID is never a positive response SID.
+                assert_eq!(UdsCommand::from_positive_response_sid(sid), None);
+            }
+        }
+        assert_eq!(
+            UdsCommand::from_positive_response_sid(0x50),
+            Some(UdsCommand::DiagnosticSessionControl)
+        );
+        assert_eq!(
+            UdsCommand::from_positive_response_sid(0xC3),
+            Some(UdsCommand::AccessTimingParameter)
+        );
+        assert_eq!(
+            UdsCommand::from_positive_response_sid(NEGATIVE_RESPONSE_SID),
+            None
+        );
     }
 
     #[test]
