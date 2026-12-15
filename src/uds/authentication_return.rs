@@ -1,6 +1,28 @@
-use crate::utils::{enum_wrapper, python_test};
+use crate::utils::{
+    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum,
+};
 
-enum_wrapper!(uds, AuthenticationReturnParameter, AuthenticationReturnParameterByte, display = @"1104119698950816746");
+enum_impls!(uds, AuthenticationReturnParameter, u8);
+assert_display_hash!(AuthenticationReturnParameter, @"1104119698950816746");
+bin_proto_wrapper_test!(
+    uds,
+    AuthenticationReturnParameter,
+    AuthenticationReturnParameterByte
+);
+
+range_enum! {
+    /// Any `authenticationReturnParameter` byte: either an [`AuthenticationReturnParameter`], or a value of one of its reserved or specific ranges.
+    pub enum AuthenticationReturnParameterByte(u8) {
+        /// A value defined by [`AuthenticationReturnParameter`]
+        Standard(AuthenticationReturnParameter),
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedAuthenticationReturn),
+        /// Vehicle manufacturer specific: `0xA0..=0xCF`
+        VehicleManufacturerSpecific(VehicleManufacturerSpecificAuthenticationReturn) = 0xA0..=0xCF,
+        /// System supplier specific: `0xD0..=0xFE`
+        SystemSupplierSpecific(SystemSupplierSpecificAuthenticationReturn) = 0xD0..=0xFE,
+    }
+}
 python_test!(
     uds,
     AuthenticationReturnParameter,
@@ -14,7 +36,8 @@ python_test!(
 /// Defined in ISO 14229-1:2020 Annex B.5, Table B.5.
 ///
 /// The ranges 0xA0..=0xCF (vehicle manufacturer specific) and 0xD0..=0xFE (system supplier
-/// specific) are not variants and appear as `AuthenticationReturnParameterByte::Extended`.
+/// specific) are not variants and appear as `AuthenticationReturnParameterByte::VehicleManufacturerSpecific` and
+/// `AuthenticationReturnParameterByte::SystemSupplierSpecific`.
 #[repr(u8)]
 #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]
