@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/oxibus/automotive_diag/compare/v0.2.0...v0.2.1) - 2026-12-15
+
+### Added
+
+- *(uds)* add UdsCommand::from_positive_response_sid ([#108](https://github.com/oxibus/automotive_diag/pull/108))
+- *(uds)* add DataIdentifier, DataIdentifierWord, WordWrapper and PayloadTypeWord ([#109](https://github.com/oxibus/automotive_diag/pull/109))
+- *(uds)* add link control modes, scaling formula and unit identifiers, DTC groups ([#110](https://github.com/oxibus/automotive_diag/pull/110))
+- *(doip)* add ProtocolVersion::DefaultValue (0xFF), build doip/defmt for no_std ([#106](https://github.com/oxibus/automotive_diag/pull/106))
+
+### Fixed
+
+- *(defmt)* don't call derived Format::format when formatting ByteWrapper::Standard ([#111](https://github.com/oxibus/automotive_diag/pull/111))
+
 ## [0.2.0](https://github.com/oxibus/automotive_diag/compare/v0.1.29...v0.2.0) - 2026-12-14
 
 ### Added
