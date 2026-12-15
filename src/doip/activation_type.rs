@@ -1,6 +1,22 @@
-use crate::utils::{enum_wrapper, python_test};
+use crate::utils::{
+    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum,
+};
 
-enum_wrapper!(doip, ActivationType, ActivationTypeByte, display = @"14425352116563829080");
+enum_impls!(doip, ActivationType, u8);
+assert_display_hash!(ActivationType, @"14425352116563829080");
+bin_proto_wrapper_test!(doip, ActivationType, ActivationTypeByte);
+
+range_enum! {
+    /// Any activation type byte: either an [`ActivationType`], or a value of one of its reserved or OEM specific ranges.
+    pub enum ActivationTypeByte(u8) {
+        /// A value defined by [`ActivationType`]
+        Standard(ActivationType),
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedActivationType),
+        /// OEM specific: `0xE1..=0xFF`
+        OemSpecific(OemSpecificActivationType) = 0xE1..=0xFF,
+    }
+}
 python_test!(doip, ActivationType, Default, WwhObd);
 
 /// Represents routing types for activation requests.
