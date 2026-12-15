@@ -1,6 +1,10 @@
-use crate::utils::{assert_display_hash, enum_impls, python_test};
+use crate::utils::{
+    assert_display_hash, bin_proto_word_wrapper_test, enum_impls, enum_word_wrapper, python_test,
+};
 
 enum_impls!(doip, PayloadType, u16);
+enum_word_wrapper!(doip, PayloadType, PayloadTypeWord);
+bin_proto_word_wrapper_test!(doip, PayloadType, PayloadTypeWord);
 assert_display_hash!(PayloadType, @"5886519332798079216");
 python_test!(doip, PayloadType, GenericNack, VehicleIdentificationRequest);
 

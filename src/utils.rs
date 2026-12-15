@@ -71,6 +71,77 @@ where
     }
 }
 
+/// A wrapper around a 16-bit word, which can be either an ISO-standardized value for a specific enum
+/// or an implementation-specific/invalid `Extended` value wrapping original `u16`.
+#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum WordWrapper<T> {
+    Standard(T),
+    Extended(u16),
+}
+
+impl<T: Debug> Debug for WordWrapper<T> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            // For standard values, delegate to the Debug implementation of the inner type.
+            Self::Standard(v) => Debug::fmt(v, f),
+            Self::Extended(v) => write!(f, "Extended({v:#06X})"),
+        }
+    }
+}
+
+#[cfg(feature = "defmt")]
+impl<T: defmt::Format> defmt::Format for WordWrapper<T> {
+    fn format(&self, fmt: defmt::Formatter) {
+        match self {
+            // For standard values, delegate to the Debug implementation of the inner type.
+            Self::Standard(v) => defmt::Format::format(v, fmt),
+            Self::Extended(v) => defmt::write!(fmt, "Extended({:#06X})", v),
+        }
+    }
+}
+
+impl<T: Into<u16>> From<WordWrapper<T>> for u16 {
+    fn from(value: WordWrapper<T>) -> Self {
+        match value {
+            WordWrapper::Standard(v) => v.into(),
+            WordWrapper::Extended(v) => v,
+        }
+    }
+}
+
+#[cfg(feature = "bin-proto")]
+impl<E, Ctx, T> bin_proto::BitEncode<E, Ctx> for WordWrapper<T>
+where
+    E: bin_proto::Endianness,
+    T: Into<u16> + Copy,
+{
+    fn encode<W>(&self, write: &mut W, ctx: &mut Ctx, (): ()) -> bin_proto::Result<()>
+    where
+        W: bin_proto::BitWrite + ?Sized,
+    {
+        <u16 as bin_proto::BitEncode<E, _>>::encode(&(*self).into(), write, ctx, ())
+    }
+}
+
+#[cfg(feature = "bin-proto")]
+impl<E, Ctx, T> bin_proto::BitDecode<E, Ctx> for WordWrapper<T>
+where
+    E: bin_proto::Endianness,
+    u16: TryInto<T>,
+{
+    fn decode<R>(read: &mut R, ctx: &mut Ctx, (): ()) -> bin_proto::Result<Self>
+    where
+        R: bin_proto::BitRead + ?Sized,
+    {
+        let word = <u16 as bin_proto::BitDecode<E, _>>::decode(read, ctx, ())?;
+        Ok(match word.try_into() {
+            Ok(v) => Self::Standard(v),
+            Err(_) => Self::Extended(word),
+        })
+    }
+}
+
 /// For a byte enum, generate `TryFrom<u8> -> $enum_name`, `From<$enum_name> -> u8`, and `ByteWrapper` alias with conversions
 macro_rules! enum_wrapper {
     ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
@@ -310,16 +381,110 @@ macro_rules! bin_proto_wrapper_test {
     };
 }
 
+/// Generate `WordWrapper` alias and conversions for a given `u16` enum
+#[cfg(feature = "doip")]
+macro_rules! enum_word_wrapper {
+    ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
+        #[doc = concat!("Store a 16-bit word, either as a `Standard(", stringify!($enum_name), ")`, or as an `Extended(u16)`.")]
+        pub type $enum_wrapper = $crate::WordWrapper<$enum_name>;
+
+        impl From<$crate::$ns::$enum_name> for $crate::$ns::$enum_wrapper {
+            fn from(value: $crate::$ns::$enum_name) -> Self {
+                Self::Standard(value)
+            }
+        }
+
+        // Implementing it as part of the macro because from_repr is not part of a trait
+        // https://github.com/Peternator7/strum/issues/251
+        impl From<u16> for $crate::WordWrapper<$crate::$ns::$enum_name> {
+            fn from(value: u16) -> Self {
+                match $crate::$ns::$enum_name::from_repr(value) {
+                    Some(v) => $crate::WordWrapper::Standard(v),
+                    None => $crate::WordWrapper::Extended(value),
+                }
+            }
+        }
+
+        #[cfg(test)]
+        mod enum_word_wrapper_tests {
+            #[test]
+            fn test_from() {
+                for value in 0x0000_u16..=0xFFFF {
+                    let v = $crate::$ns::$enum_wrapper::from(value);
+                    let enc: u16 = v.into();
+                    assert_eq!(value, enc, "Wrapped {value:#06X} → {v:?} → {enc:#06X}");
+                }
+            }
+        }
+    };
+}
+
+/// Generate a `bin-proto` roundtrip test for a given `u16` enum wrapper
+#[cfg(any(feature = "uds", feature = "doip"))]
+macro_rules! bin_proto_word_wrapper_test {
+    ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
+        #[cfg(all(test, feature = "bin-proto"))]
+        mod bin_proto_word_tests {
+            #[test]
+            fn test_encode() {
+                for word in 0x0000u16..=0xFFFF {
+                    let mut buf = [0; 2];
+                    assert_eq!(
+                        2,
+                        bin_proto::BitEncodeExt::encode_bytes_buf::<bin_proto::BigEndian>(
+                            &$crate::$ns::$enum_wrapper::from(word),
+                            &mut buf,
+                        )
+                        .unwrap()
+                    );
+                    assert_eq!(word.to_be_bytes(), buf, "{word:#06X}");
+                }
+            }
+
+            #[test]
+            fn test_decode() {
+                for word in 0x0000u16..=0xFFFF {
+                    assert_eq!(
+                        $crate::$ns::$enum_wrapper::from(word),
+                        <$crate::$ns::$enum_wrapper as bin_proto::BitDecodeExt>::decode_all_bytes::<
+                            bin_proto::BigEndian,
+                        >(&word.to_be_bytes())
+                        .unwrap(),
+                        "{word:#06X}"
+                    );
+                }
+            }
+        }
+    };
+}
+
 pub(crate) use assert_display_hash;
+#[cfg(any(feature = "uds", feature = "doip"))]
+pub(crate) use bin_proto_word_wrapper_test;
 pub(crate) use bin_proto_wrapper_test;
 pub(crate) use enum_byte_wrapper;
 pub(crate) use enum_impls;
+#[cfg(feature = "doip")]
+pub(crate) use enum_word_wrapper;
 pub(crate) use enum_wrapper;
 pub(crate) use python_test;
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
-    use super::ByteWrapper;
+    use super::{ByteWrapper, WordWrapper};
+
+    #[test]
+    fn test_word_wrapper_debug() {
+        assert_eq!(format!("{:?}", WordWrapper::<u16>::Standard(5)), "5");
+        assert_eq!(
+            format!("{:?}", WordWrapper::<u16>::Extended(0xABCD)),
+            "Extended(0xABCD)"
+        );
+        assert_eq!(
+            format!("{:?}", WordWrapper::<u16>::Extended(0x0005)),
+            "Extended(0x0005)"
+        );
+    }
 
     #[test]
     fn test_byte_wrapper_debug() {
@@ -337,7 +502,24 @@ mod tests {
 
 #[cfg(all(test, feature = "defmt"))]
 mod defmt_tests {
-    use super::ByteWrapper;
+    use super::{ByteWrapper, WordWrapper};
+
+    #[test]
+    fn word_extended_format() {
+        let base = idx();
+        let _ = defmt::export::fetch_bytes();
+        defmt::Format::format(
+            &WordWrapper::<u16>::Extended(0xABCD),
+            defmt::export::make_formatter(),
+        );
+        let [a, b] = base.to_le_bytes();
+        let [c, d] = (base + 1).to_le_bytes();
+        // "Extended({:#06X})" index, "{=u16}" index, raw little-endian word
+        assert_eq!(
+            defmt::export::fetch_bytes().as_slice(),
+            &[a, b, c, d, 0xCD, 0xAB]
+        );
+    }
 
     fn idx() -> u16 {
         defmt::export::fetch_string_index()
