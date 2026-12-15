@@ -71,6 +71,7 @@ generate_enum! {
     #[repr(u8)]
     #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
     #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode, bin_proto::BitDecode))]
+    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
     #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
     #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
     #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -349,5 +350,22 @@ mod tests {
         assert_eq!(ScalingExtension::Giga.get_postfix(), None);
         assert_eq!(ScalingExtension::NoUnit.get_postfix(), None);
         assert_eq!(ScalingExtension::NoUnit.get_prefix(), None);
+    }
+}
+
+#[cfg(all(test, feature = "defmt"))]
+mod defmt_tests {
+    use super::{ScalingExtension, ScalingExtensionByte};
+
+    #[test]
+    fn standard_and_extended_format() {
+        for v in [
+            ScalingExtensionByte::Standard(ScalingExtension::Ohm),
+            ScalingExtensionByte::Extended(0xFF),
+        ] {
+            let _ = defmt::export::fetch_bytes();
+            defmt::Format::format(&v, defmt::export::make_formatter());
+            assert!(!defmt::export::fetch_bytes().is_empty());
+        }
     }
 }
