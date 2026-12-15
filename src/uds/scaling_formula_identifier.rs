@@ -1,6 +1,23 @@
-use crate::utils::{enum_wrapper, python_test};
+use crate::utils::{
+    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum,
+};
 
-enum_wrapper!(uds, FormulaIdentifier, FormulaIdentifierByte, display = @"13686963234527574736");
+enum_impls!(uds, FormulaIdentifier, u8);
+assert_display_hash!(FormulaIdentifier, @"13686963234527574736");
+bin_proto_wrapper_test!(uds, FormulaIdentifier, FormulaIdentifierByte);
+
+range_enum! {
+    /// Any `formulaIdentifier` byte: either a [`FormulaIdentifier`] defined by ISO 14229-1:2020
+    /// Annex C.3, Table C.2, or a value of one of its reserved or manufacturer specific ranges.
+    pub enum FormulaIdentifierByte(u8) {
+        /// A formula defined by ISO 14229-1
+        Standard(FormulaIdentifier),
+        /// Reserved by ISO/SAE: `0x0A..=0x7F`
+        else IsoSaeReserved(IsoSaeReservedFormula),
+        /// Vehicle manufacturer specific: `0x80..=0xFF`
+        VehicleManufacturerSpecific(VehicleManufacturerSpecificFormula) = 0x80..=0xFF,
+    }
+}
 python_test!(uds, FormulaIdentifier, LinearFormula, Offset);
 
 /// `formulaIdentifier` values, used by [`ScalingType::Formula`](crate::uds::ScalingType::Formula)
@@ -10,9 +27,8 @@ python_test!(uds, FormulaIdentifier, LinearFormula, Offset);
 ///
 /// Defined in ISO 14229-1:2020 Annex C.3, Table C.2.
 ///
-/// Values not listed here are covered by
-/// [`FormulaIdentifierByte::Extended`](crate::ByteWrapper::Extended):
-/// `0x0A..=0x7F` are reserved by ISO/SAE, and `0x80..=0xFF` are vehicle manufacturer specific.
+/// Use [`FormulaIdentifierByte`] to represent any byte, including the ISO/SAE reserved
+/// (`0x0A..=0x7F`) and vehicle manufacturer specific (`0x80..=0xFF`) values.
 ///
 /// The unit/format identifiers from Annex C.3 (Table C.3) are modeled by
 /// [`ScalingExtension`](crate::uds::ScalingExtension).
