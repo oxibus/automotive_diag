@@ -1,8 +1,21 @@
 #[cfg(doc)]
 use crate::uds::SecurityOperation;
-use crate::utils::{enum_wrapper, python_test};
+use crate::utils::{bin_proto_wrapper_test, enum_impls, python_test, range_enum};
 
-enum_wrapper!(uds, UdsError, UdsErrorByte);
+enum_impls!(uds, UdsError, u8);
+bin_proto_wrapper_test!(uds, UdsError, UdsErrorByte);
+
+range_enum! {
+    /// Any negative response code byte: either a [`UdsError`] defined by ISO 14229-1, or a value of one of its reserved or manufacturer specific ranges.
+    pub enum UdsErrorByte(u8) {
+        /// A value defined by [`UdsError`]
+        Standard(UdsError),
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedNrc),
+        /// Vehicle manufacturer specific conditions not correct: `0xF0..=0xFE`
+        VehicleManufacturerSpecificConditionsNotCorrect(VehicleManufacturerSpecificNrc) = 0xF0..=0xFE,
+    }
+}
 python_test!(uds, UdsError, GeneralReject, ServiceNotSupported);
 
 /// UDS Error definitions
@@ -191,7 +204,7 @@ impl UdsError {
     /// vehicle-manufacturer-specific "conditions not correct" codes.
     ///
     /// Such codes have no ISO-defined meaning and are never represented by a `UdsError` variant;
-    /// they appear as [`UdsErrorByte::Extended`](crate::ByteWrapper::Extended).
+    /// they appear as [`UdsErrorByte::VehicleManufacturerSpecificConditionsNotCorrect`].
     #[must_use]
     pub const fn is_vehicle_manufacturer_specific(nrc: u8) -> bool {
         matches!(nrc, 0xF0..=0xFE)
@@ -201,7 +214,6 @@ impl UdsError {
 #[cfg(test)]
 mod tests {
     use crate::uds::{UdsError, UdsErrorByte};
-    use crate::ByteWrapper::Extended;
 
     #[test]
     fn new_variant_values() {
@@ -254,7 +266,10 @@ mod tests {
     fn unassigned_codes_are_not_variants() {
         assert!(UdsError::try_from(0x00).is_err());
         assert!(UdsError::try_from(0xF0).is_err());
-        assert_eq!(UdsErrorByte::from(0xF0), Extended(0xF0));
+        assert!(matches!(
+            UdsErrorByte::from(0xF0),
+            UdsErrorByte::VehicleManufacturerSpecificConditionsNotCorrect(_)
+        ));
         for nrc in [0x3B, 0x4F, 0x5E, 0x8E, 0x95] {
             assert!(
                 UdsError::try_from(nrc).is_err(),
