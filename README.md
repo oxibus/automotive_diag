@@ -28,7 +28,9 @@ are single-byte structs (their variants are associated constants such as `DataId
 `as u16` cast: use `to_repr()` or `u16::from(value)`. Most enums also have a corresponding `...Byte` enums as
 `ByteWrapper<T>` to
 handle the non-standard `Extended(u8)` values in addition to the defined `Standard(T)` ones.
-`doip::PayloadType` has a `PayloadTypeWord` counterpart based on `WordWrapper<T>` with `Extended(u16)` values.
+Some types instead map every value to either a `Standard(T)` value or one of the ranges defined by the standard,
+e.g. `doip::PayloadTypeWord`, `uds::DtcGroup`, `uds::FormulaIdentifierByte`, and `uds::FunctionalGroupIdentifierByte`.
+Each range variant holds a type that can only be created from a value within that range.
 `uds::DataIdentifierWord` maps every 16-bit data identifier to either a standardized `uds::DataIdentifier`,
 or to one of the ranges defined by ISO 14229-1, such as `Periodic(u8)` or `VehicleManufacturerSpecific(...)`.
 

@@ -20,7 +20,7 @@ pub mod obd2;
 pub mod uds;
 
 mod utils;
-pub use utils::{ByteWrapper, WordWrapper};
+pub use utils::ByteWrapper;
 
 #[cfg(test)]
 mod tests {

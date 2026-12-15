@@ -316,9 +316,8 @@ mod tests {
                 Some(id) => {
                     assert_ne!(0xFF, value);
                     assert_eq!(group, DtcGroup::from(id));
-                    let DtcGroup::Functional(v) = group else {
-                        panic!("{value:#04X} → {group:?}")
-                    };
+                    let v = FunctionalDtcGroup::new(value).unwrap();
+                    assert_eq!(DtcGroup::Functional(v), group);
                     assert_eq!(FunctionalGroupIdentifierByte::Standard(id), v.identifier());
                     assert_eq!(group, DtcGroup::from(v));
                 }
