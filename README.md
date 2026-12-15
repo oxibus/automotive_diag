@@ -26,6 +26,9 @@ All values are presented as Rust `enum`, and can be converted to/from their unde
 the `T::from_repr(u8)` and `u8::from(value)`. Most enums also have a corresponding `...Byte` enums as
 `ByteWrapper<T>` to
 handle the non-standard `Extended(u8)` values in addition to the defined `Standard(T)` ones.
+`doip::PayloadType` has a `PayloadTypeWord` counterpart based on `WordWrapper<T>` with `Extended(u16)` values.
+`uds::DataIdentifierWord` maps every 16-bit data identifier to either a standardized `uds::DataIdentifier`,
+or to one of the ranges defined by ISO 14229-1, such as `Periodic(u8)` or `VehicleManufacturerSpecific(...)`.
 
 ```rust
 use automotive_diag::ByteWrapper::{Extended, Standard};
