@@ -1,6 +1,22 @@
-use crate::utils::{enum_wrapper, python_test};
+use crate::utils::{
+    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum,
+};
 
-enum_wrapper!(doip, ActivationCode, ActivationCodeByte, display = @"2282232336611129619");
+enum_impls!(doip, ActivationCode, u8);
+assert_display_hash!(ActivationCode, @"2282232336611129619");
+bin_proto_wrapper_test!(doip, ActivationCode, ActivationCodeByte);
+
+range_enum! {
+    /// Any routing activation response code byte: either an [`ActivationCode`], or a value of one of its reserved or manufacturer specific ranges.
+    pub enum ActivationCodeByte(u8) {
+        /// A value defined by [`ActivationCode`]
+        Standard(ActivationCode),
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedActivationCode),
+        /// Vehicle manufacturer specific: `0xE0..=0xFE`
+        VehicleManufacturerSpecific(VehicleManufacturerSpecificActivationCode) = 0xE0..=0xFE,
+    }
+}
 python_test!(
     doip,
     ActivationCode,
