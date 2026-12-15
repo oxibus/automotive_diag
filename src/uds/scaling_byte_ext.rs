@@ -357,15 +357,35 @@ mod tests {
 mod defmt_tests {
     use super::{ScalingExtension, ScalingExtensionByte};
 
+    fn format(v: ScalingExtensionByte) -> (u16, impl core::ops::Deref<Target = [u8]>) {
+        let _ = defmt::export::fetch_bytes();
+        let base = defmt::export::fetch_string_index();
+        defmt::Format::format(&v, defmt::export::make_formatter());
+        (base, defmt::export::fetch_bytes())
+    }
+
     #[test]
-    fn standard_and_extended_format() {
-        for v in [
-            ScalingExtensionByte::Standard(ScalingExtension::Ohm),
-            ScalingExtensionByte::Extended(0xFF),
-        ] {
-            let _ = defmt::export::fetch_bytes();
-            defmt::Format::format(&v, defmt::export::make_formatter());
-            assert!(!defmt::export::fetch_bytes().is_empty());
-        }
+    fn standard_delegates_to_derived() {
+        let _ = defmt::export::fetch_bytes();
+        defmt::export::fmt(&ScalingExtension::Ohm);
+        let direct = defmt::export::fetch_bytes();
+        // Derived format: tag index, then the variant index (`Ohm` is the 17th variant)
+        assert_eq!(3, direct.len());
+        assert_eq!(0x10, direct[2]);
+
+        let (base, wrapped) = format(ScalingExtensionByte::Standard(ScalingExtension::Ohm));
+        // "{}" index, then the same tag index + variant index as formatting `Ohm` directly
+        assert_eq!(5, wrapped.len());
+        assert_eq!(wrapped[..2], base.to_le_bytes());
+        assert_eq!(wrapped[4..], direct[2..]);
+    }
+
+    #[test]
+    fn extended_format() {
+        let (base, bytes) = format(ScalingExtensionByte::Extended(0xFF));
+        let [a, b] = base.to_le_bytes();
+        let [c, d] = (base + 1).to_le_bytes();
+        // "Extended({:#04X})" index, "{=u8}" index, raw byte
+        assert_eq!(*bytes, [a, b, c, d, 0xFF]);
     }
 }
