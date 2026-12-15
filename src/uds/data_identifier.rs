@@ -475,7 +475,8 @@ impl fmt::Debug for DataIdentifierWord {
 impl defmt::Format for DataIdentifierWord {
     fn format(&self, fmt: defmt::Formatter) {
         match (*self, self.low_byte()) {
-            (Self::Standard(v), _) => defmt::Format::format(&v, fmt),
+            // Derived `Format::format` is `unreachable!()`: delegate via `write!` like defmt itself does.
+            (Self::Standard(v), _) => defmt::write!(fmt, "{}", v),
             (_, Some(low)) => defmt::write!(fmt, "{=str}({=u8:#04X})", self.name(), low),
             (_, None) => defmt::write!(fmt, "{=str}({=u16:#06X})", self.name(), self.get()),
         }
@@ -559,6 +560,8 @@ mod tests {
         assert!(matches!(W::from(0xFE00), W::SystemSupplierSpecific(_)));
         assert!(W::from(0x0001) < W::from(0xF190));
         assert!(W::Periodic(0xFF) < W::DynamicallyDefined(0x00));
+        assert_eq!("Standard", W::Standard(DataIdentifier::Vin).name());
+        assert_eq!(None, W::Standard(DataIdentifier::Vin).low_byte());
     }
 
     #[test]
@@ -577,6 +580,39 @@ mod tests {
         assert!(EdrEntryDid::new(0xFA19).is_none());
     }
 
+    /// One value per variant, with its `Debug` representation
+    #[cfg(feature = "std")]
+    const VARIANTS: [(u16, &str); 17] = [
+        (0xF190, "Vin"),
+        (0x0001, "IsoSaeReserved(0x0001)"),
+        (0x1234, "VehicleManufacturerSpecific(0x1234)"),
+        (0xA600, "LegislativeUse(0xA600)"),
+        (0xF00F, "TractorTrailerNetworkConfiguration(0xF00F)"),
+        (0xF1A0, "IdentificationVehicleManufacturerSpecific(0xF1A0)"),
+        (0xF1F0, "IdentificationSystemSupplierSpecific(0xF1F0)"),
+        (0xF205, "Periodic(0x05)"),
+        (0xF3FF, "DynamicallyDefined(0xFF)"),
+        (0xF700, "Obd(0xF700)"),
+        (0xF601, "ObdMonitor(0x01)"),
+        (0xF802, "ObdInfoType(0x02)"),
+        (0xF900, "Tachograph(0x00)"),
+        (0xFA00, "AirbagDeployment(0xFA00)"),
+        (0xFA13, "EdrEntry(0xFA13)"),
+        (0xFA19, "SafetySystem(0xFA19)"),
+        (0xFE00, "SystemSupplierSpecific(0xFE00)"),
+    ];
+
+    #[test]
+    #[cfg(feature = "std")]
+    fn debug_all_variants() {
+        let mut names = std::collections::BTreeSet::new();
+        for (did, expected) in VARIANTS {
+            let word = DataIdentifierWord::from(did);
+            assert_eq!(expected, format!("{word:?}"), "{did:#06X}");
+            assert!(names.insert(word.name()), "{did:#06X}: duplicate variant");
+        }
+    }
+
     #[test]
     #[cfg(feature = "std")]
     fn debug() {
@@ -589,6 +625,44 @@ mod tests {
             "VehicleManufacturerSpecificDid(0x1234)",
             format!("{:?}", VehicleManufacturerSpecificDid::new(0x1234).unwrap())
         );
+    }
+
+    #[cfg(all(feature = "defmt", feature = "std"))]
+    fn defmt_bytes<T: defmt::Format>(value: &T) -> Vec<u8> {
+        let _ = defmt::export::fetch_bytes();
+        defmt::Format::format(value, defmt::export::make_formatter());
+        defmt::export::fetch_bytes()
+    }
+
+    #[test]
+    #[cfg(all(feature = "defmt", feature = "std"))]
+    fn defmt() {
+        fn contains(haystack: &[u8], needle: &[u8]) -> bool {
+            haystack.windows(needle.len()).any(|w| w == needle)
+        }
+
+        // Derived impls can only be formatted via `export::fmt` (tag index + data), see
+        // https://github.com/knurling-rs/defmt/issues/963#issuecomment-7708488499
+        let _ = defmt::export::fetch_bytes();
+        defmt::export::fmt(&DataIdentifier::Vin);
+        let direct = defmt::export::fetch_bytes();
+        // `Standard` values delegate to `DataIdentifier`: "{}" index, then the same tag index + data
+        let wrapped = defmt_bytes(&DataIdentifierWord::from(0xF190));
+        assert_eq!(3, direct.len());
+        assert_eq!(5, wrapped.len());
+        assert_eq!(direct[2], wrapped[4]);
+
+        let bytes = defmt_bytes(&DataIdentifierWord::Periodic(0x05));
+        assert!(contains(&bytes, b"Periodic"));
+        assert_eq!(Some(&0x05), bytes.last());
+
+        let bytes = defmt_bytes(&DataIdentifierWord::from(0x1234));
+        assert!(contains(&bytes, b"VehicleManufacturerSpecific"));
+        assert!(bytes.ends_with(&[0x34, 0x12]));
+
+        let bytes = defmt_bytes(&VehicleManufacturerSpecificDid::new(0x1234).unwrap());
+        assert!(contains(&bytes, b"VehicleManufacturerSpecificDid"));
+        assert!(bytes.ends_with(&[0x34, 0x12]));
     }
 
     #[test]

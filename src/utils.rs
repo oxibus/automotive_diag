@@ -94,8 +94,8 @@ impl<T: Debug> Debug for WordWrapper<T> {
 impl<T: defmt::Format> defmt::Format for WordWrapper<T> {
     fn format(&self, fmt: defmt::Formatter) {
         match self {
-            // For standard values, delegate to the Debug implementation of the inner type.
-            Self::Standard(v) => defmt::Format::format(v, fmt),
+            // Derived `Format::format` is `unreachable!()`: delegate via `write!` like defmt itself does.
+            Self::Standard(v) => defmt::write!(fmt, "{}", v),
             Self::Extended(v) => defmt::write!(fmt, "Extended({:#06X})", v),
         }
     }
@@ -413,6 +413,9 @@ macro_rules! enum_word_wrapper {
                     let v = $crate::$ns::$enum_wrapper::from(value);
                     let enc: u16 = v.into();
                     assert_eq!(value, enc, "Wrapped {value:#06X} → {v:?} → {enc:#06X}");
+                    if let $crate::WordWrapper::Standard(std_val) = v {
+                        assert_eq!(v, $crate::$ns::$enum_wrapper::from(std_val));
+                    }
                 }
             }
         }
@@ -523,6 +526,23 @@ mod defmt_tests {
 
     fn idx() -> u16 {
         defmt::export::fetch_string_index()
+    }
+
+    #[test]
+    fn word_standard_delegates() {
+        let base = idx();
+        let _ = defmt::export::fetch_bytes();
+        defmt::Format::format(
+            &WordWrapper::<u16>::Standard(0x1234),
+            defmt::export::make_formatter(),
+        );
+        let [a, b] = base.to_le_bytes();
+        let [c, d] = (base + 1).to_le_bytes();
+        // "{}" index, "{=u16}" tag index, raw little-endian word
+        assert_eq!(
+            defmt::export::fetch_bytes().as_slice(),
+            &[a, b, c, d, 0x34, 0x12]
+        );
     }
 
     #[test]
