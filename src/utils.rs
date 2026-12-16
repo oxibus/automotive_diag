@@ -616,6 +616,34 @@ macro_rules! bin_proto_word_wrapper_test {
     };
 }
 
+/// `defmt` hex output of a range type's raw value. A typed format string per width keeps the
+/// encoding compact (no nested `{=?}` level), and `macro_rules!` cannot build one per type.
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+pub(crate) trait DefmtHex {
+    fn format_hex(self, fmt: defmt::Formatter);
+}
+
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+impl DefmtHex for u8 {
+    fn format_hex(self, fmt: defmt::Formatter) {
+        defmt::write!(fmt, "{=u8:#04X}", self);
+    }
+}
+
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+impl DefmtHex for u16 {
+    fn format_hex(self, fmt: defmt::Formatter) {
+        defmt::write!(fmt, "{=u16:#06X}", self);
+    }
+}
+
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+impl DefmtHex for u32 {
+    fn format_hex(self, fmt: defmt::Formatter) {
+        defmt::write!(fmt, "{=u32:#010X}", self);
+    }
+}
+
 /// Generate a type that, like [`NonZeroU8`](core::num::NonZeroU8), can only hold the `$typ` values
 /// matching `$range`. The field is private, so values are always valid.
 #[cfg(any(feature = "uds", feature = "doip"))]
@@ -673,7 +701,9 @@ macro_rules! range_type {
         #[cfg(feature = "defmt")]
         impl defmt::Format for $name {
             fn format(&self, fmt: defmt::Formatter) {
-                defmt::write!(fmt, "{=str}({:#X})", stringify!($name), self.get());
+                // Only the value: no runtime strings, and a range enum (deriving `defmt::Format`)
+                // prints it as e.g. `VehicleManufacturerSpecific(0x45)`.
+                $crate::utils::DefmtHex::format_hex(self.get(), fmt);
             }
         }
 
@@ -742,7 +772,7 @@ macro_rules! range_enum {
             /// Returns `Some` if `value` is not a standard value and not in any other range.
             #[must_use]
             pub const fn new(value: $typ) -> Option<Self> {
-                match $name::new(value) {
+                match $name::from_raw(value) {
                     $name::$else_variant(v) => Some(v),
                     _ => None,
                 }
@@ -758,8 +788,10 @@ macro_rules! range_enum {
         $(#[$meta])*
         ///
         /// Every value maps to exactly one variant, and converts back to the same value.
-        /// Values are ordered by their numeric value.
+        /// Values are ordered by their numeric value. With `serde`, it is (de)serialized as that
+        /// raw number, not as a variant name.
         #[derive(Copy, Clone, PartialEq, Eq)]
+        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
         #[non_exhaustive]
         pub enum $name {
             $(#[$std_meta])*
@@ -773,9 +805,10 @@ macro_rules! range_enum {
         }
 
         impl $name {
-            /// Convert a raw value. Every value maps to exactly one variant.
+            /// Convert a raw value. Every value maps to exactly one variant, so unlike the
+            /// `new` constructors of the range types, this cannot fail.
             #[must_use]
-            pub const fn new(value: $typ) -> Self {
+            pub const fn from_raw(value: $typ) -> Self {
                 if let Some(v) = $std::from_repr(value) {
                     return Self::Standard(v);
                 }
@@ -797,7 +830,7 @@ macro_rules! range_enum {
                 }
             }
 
-            /// The variant name, used by `Debug` and `defmt::Format`
+            /// The variant name, used by `Debug`
             const fn variant_name(self) -> &'static str {
                 match self {
                     Self::Standard(_) => "Standard",
@@ -809,7 +842,7 @@ macro_rules! range_enum {
 
         impl From<$typ> for $name {
             fn from(value: $typ) -> Self {
-                Self::new(value)
+                Self::from_raw(value)
             }
         }
 
@@ -837,6 +870,13 @@ macro_rules! range_enum {
             }
         }
 
+        // Like `Ord`, based on the raw value (one per variant), so the standard enum needs no `Hash`.
+        impl core::hash::Hash for $name {
+            fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+                self.get().hash(state);
+            }
+        }
+
         impl core::fmt::Debug for $name {
             fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 match self {
@@ -846,17 +886,6 @@ macro_rules! range_enum {
                         let width = 2 + 2 * size_of::<$typ>();
                         write!(f, "{}({:#0width$X})", self.variant_name(), self.get())
                     }
-                }
-            }
-        }
-
-        #[cfg(feature = "defmt")]
-        impl defmt::Format for $name {
-            fn format(&self, fmt: defmt::Formatter) {
-                match self {
-                    // Derived `Format::format` is `unreachable!()`: delegate via `write!` like defmt itself does.
-                    Self::Standard(v) => defmt::write!(fmt, "{}", v),
-                    _ => defmt::write!(fmt, "{=str}({:#X})", self.variant_name(), self.get()),
                 }
             }
         }
@@ -871,7 +900,7 @@ macro_rules! range_enum {
         #[cfg(feature = "serde")]
         impl<'de> serde::Deserialize<'de> for $name {
             fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-                <$typ as serde::Deserialize>::deserialize(deserializer).map(Self::new)
+                <$typ as serde::Deserialize>::deserialize(deserializer).map(Self::from_raw)
             }
         }
 
@@ -891,7 +920,7 @@ macro_rules! range_enum {
             where
                 R: bin_proto::BitRead + ?Sized,
             {
-                <$typ as bin_proto::BitDecode<E, _>>::decode(read, ctx, ()).map(Self::new)
+                <$typ as bin_proto::BitDecode<E, _>>::decode(read, ctx, ()).map(Self::from_raw)
             }
         }
 
@@ -975,17 +1004,22 @@ macro_rules! range_enum {
             #[test]
             #[cfg(all(feature = "defmt", feature = "std"))]
             fn defmt() {
+                // Derived impls can only be formatted via `export::fmt` (tag index + data)
                 for value in <$typ>::MIN..=<$typ>::MAX {
                     let wrapped = $name::from(value);
                     let _ = defmt::export::fetch_bytes();
-                    defmt::Format::format(&wrapped, defmt::export::make_formatter());
-                    assert!(!defmt::export::fetch_bytes().is_empty(), "{wrapped:?}");
-                    match wrapped {
-                        $name::Standard(_) => {}
-                        $name::$else_variant(v) => defmt::Format::format(&v, defmt::export::make_formatter()),
-                        $( $name::$variant(v) => defmt::Format::format(&v, defmt::export::make_formatter()), )*
+                    defmt::export::fmt(&wrapped);
+                    let bytes = defmt::export::fetch_bytes();
+                    // Variant names are interned format strings, never sent as runtime strings
+                    let name = wrapped.variant_name().as_bytes();
+                    assert!(!bytes.windows(name.len()).any(|w| w == name), "{wrapped:?}: {bytes:?}");
+                    if !matches!(wrapped, $name::Standard(_)) {
+                        // tag + variant index, then the range type as a nested sequence:
+                        // sequence tag, format index, value, terminator
+                        let n = size_of::<$typ>();
+                        assert_eq!(9 + n, bytes.len(), "{wrapped:?}: {bytes:?}");
+                        assert_eq!(&value.to_le_bytes()[..], &bytes[7..7 + n], "{wrapped:?}: {bytes:?}");
                     }
-                    assert!(!defmt::export::fetch_bytes().is_empty() || matches!(wrapped, $name::Standard(_)));
                 }
             }
 

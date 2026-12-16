@@ -64,9 +64,14 @@ impl FunctionalDtcGroup {
     /// The functional group identifier (the lowest byte of the `groupOfDTC`).
     #[must_use]
     pub const fn identifier(self) -> FunctionalGroupIdentifierByte {
-        FunctionalGroupIdentifierByte::new(self.get())
+        FunctionalGroupIdentifierByte::from_raw(self.get())
     }
 }
+
+range_type!(
+    /// The `0x00_0000..=0x00_00FF` range of [`DtcGroup::IsoSaeReserved`].
+    IsoSaeReservedDtcGroup(u32): 0x00_0000..=0x00_00FF
+);
 
 range_type!(
     /// The `0x00_0100..=0xFF_FEFF` range of [`DtcGroup::VehicleManufacturerSpecific`].
@@ -92,8 +97,8 @@ range_type!(
 #[derive(Copy, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum DtcGroup {
-    /// Reserved by ISO/SAE: `0x00_0000..=0x00_00FF`, holding the lowest byte
-    IsoSaeReserved(u8),
+    /// Reserved by ISO/SAE: `0x00_0000..=0x00_00FF`
+    IsoSaeReserved(IsoSaeReservedDtcGroup),
     /// Vehicle manufacturer specific: `0x00_0100..=0xFF_FEFF`
     VehicleManufacturerSpecific(VehicleManufacturerSpecificDtcGroup),
     /// Functional group of DTCs: `0xFF_FF00..=0xFF_FFFE`, see [`FunctionalDtcGroup::identifier`]
@@ -120,7 +125,7 @@ impl DtcGroup {
     #[must_use]
     pub const fn from_be_bytes(bytes: [u8; 3]) -> Self {
         match bytes {
-            [0x00, 0x00, low] => Self::IsoSaeReserved(low),
+            [0x00, 0x00, low] => Self::IsoSaeReserved(IsoSaeReservedDtcGroup([0, 0, 0, low])),
             [0xFF, 0xFF, 0xFF] => Self::All,
             [0xFF, 0xFF, low] => Self::Functional(FunctionalDtcGroup([low])),
             [a, b, c] => {
@@ -149,7 +154,7 @@ impl DtcGroup {
     #[must_use]
     pub const fn get(self) -> u32 {
         match self {
-            Self::IsoSaeReserved(low) => low as u32,
+            Self::IsoSaeReserved(v) => v.get(),
             Self::VehicleManufacturerSpecific(v) => v.get(),
             Self::Functional(v) => 0xFF_FF00 | v.get() as u32,
             Self::All => 0xFF_FFFF,
@@ -186,6 +191,12 @@ impl From<FunctionalGroupIdentifier> for DtcGroup {
     fn from(value: FunctionalGroupIdentifier) -> Self {
         // All standardized identifiers are below 0xFF, see the `functional_identifiers` test
         Self::Functional(FunctionalDtcGroup([value as u8]))
+    }
+}
+
+impl From<IsoSaeReservedDtcGroup> for DtcGroup {
+    fn from(value: IsoSaeReservedDtcGroup) -> Self {
+        Self::IsoSaeReserved(value)
     }
 }
 
@@ -340,7 +351,7 @@ mod tests {
             DtcGroup::from(vms)
         );
         assert_eq!(0x12_3456, u32::from(DtcGroup::from(vms)));
-        assert!(DtcGroup::IsoSaeReserved(0xFF) < DtcGroup::from(vms));
+        assert!(DtcGroup::from_be_bytes([0, 0, 0xFF]) < DtcGroup::from(vms));
         assert!(DtcGroup::from(vms) < DtcGroup::EMISSIONS);
         assert!(DtcGroup::VOBD < DtcGroup::All);
     }
