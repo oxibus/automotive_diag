@@ -156,6 +156,171 @@ macro_rules! enum_wrapper {
     };
 }
 
+/// Define a fieldless enum whose wire values are wider than needed to tell its variants apart,
+/// e.g. a handful of `u16` constants such as `0xF190`.
+///
+/// Rust always stores the discriminant value itself, so `#[repr(u16)] enum E { A = 0xF190 }`
+/// takes 2 bytes. This macro instead declares the variants without explicit discriminants,
+/// so the enum (and `Option` of it) is stored as a variant index in a single byte, and maps
+/// to and from the wire value with generated `match` statements:
+///
+/// * `const fn to_repr(self) -> $repr` and `const fn from_repr($repr) -> Option<Self>`
+///   (same signature as `strum::FromRepr`), plus `From<Self> for $repr` and `TryFrom<$repr>`.
+/// * `bin-proto`: the derived `BitEncode` / `BitDecode` use the wire values.
+/// * `pyo3`: `__int__` and `==` / `!=` (against the enum or an `int`) use the wire values.
+///   The enum must be a `pyclass` *without* the `eq` / `eq_int` options.
+///
+/// `value as $repr` returns the variant index, not the wire value; use `to_repr()` instead.
+/// Variants must be listed in increasing value order, so that the derived `Ord` matches
+/// the numeric order (checked by the generated tests).
+#[cfg(any(feature = "uds", feature = "doip"))]
+macro_rules! compact_enum {
+    (
+        $(#[$meta:meta])*
+        $vis:vis enum $name:ident: $repr:ty {
+            $( $(#[$var_meta:meta])* $variant:ident = $value:literal, )+
+        }
+    ) => {
+        $(#[$meta])*
+        #[cfg_attr(feature = "bin-proto", bin_proto(discriminant_type = $repr))]
+        $vis enum $name {
+            $(
+                $(#[$var_meta])*
+                #[cfg_attr(feature = "bin-proto", bin_proto(discriminant = $value))]
+                $variant,
+            )+
+        }
+
+        impl $name {
+            #[doc = concat!("Returns the `", stringify!($repr), "` wire value of this variant.")]
+            #[must_use]
+            pub const fn to_repr(self) -> $repr {
+                match self {
+                    $( Self::$variant => $value, )+
+                }
+            }
+
+            #[doc = concat!("Returns the variant with the given `", stringify!($repr), "` wire value, if any.")]
+            #[must_use]
+            pub const fn from_repr(value: $repr) -> Option<Self> {
+                // A duplicate value fails to compile here (`unreachable_patterns` is denied).
+                #[deny(unreachable_patterns)]
+                match value {
+                    $( $value => Some(Self::$variant), )+
+                    _ => None,
+                }
+            }
+        }
+
+        impl TryFrom<$repr> for $name {
+            type Error = &'static str;
+            fn try_from(value: $repr) -> Result<Self, Self::Error> {
+                Self::from_repr(value).ok_or("Failed to convert enum to numeric value!")
+            }
+        }
+
+        impl From<$name> for $repr {
+            fn from(value: $name) -> Self {
+                value.to_repr()
+            }
+        }
+
+        #[cfg(feature = "pyo3")]
+        #[pyo3::pymethods]
+        impl $name {
+            fn __int__(&self) -> $repr {
+                self.to_repr()
+            }
+
+            fn __richcmp__(
+                &self,
+                other: &pyo3::Bound<'_, pyo3::PyAny>,
+                op: pyo3::pyclass::CompareOp,
+            ) -> pyo3::PyResult<pyo3::Py<pyo3::PyAny>> {
+                use pyo3::types::PyAnyMethods as _;
+                use pyo3::IntoPyObjectExt as _;
+
+                let py = other.py();
+                let other = match other.extract::<$repr>() {
+                    Ok(v) => v,
+                    Err(_) => match other.extract::<pyo3::PyRef<'_, Self>>() {
+                        Ok(v) => v.to_repr(),
+                        Err(_) => return Ok(py.NotImplemented()),
+                    },
+                };
+                match op {
+                    pyo3::pyclass::CompareOp::Eq => (self.to_repr() == other).into_py_any(py),
+                    pyo3::pyclass::CompareOp::Ne => (self.to_repr() != other).into_py_any(py),
+                    _ => Ok(py.NotImplemented()),
+                }
+            }
+        }
+
+        #[cfg(test)]
+        mod compact_enum_tests {
+            use super::$name;
+
+            #[test]
+            fn test_compact_size() {
+                assert_eq!(1, size_of::<$name>());
+                assert_eq!(1, size_of::<Option<$name>>());
+            }
+
+            #[test]
+            fn test_ord_matches_repr() {
+                let values = [$( $name::$variant ),+];
+                for pair in values.windows(2) {
+                    assert!(pair[0] < pair[1], "{:?} < {:?}", pair[0], pair[1]);
+                    assert!(pair[0].to_repr() < pair[1].to_repr(), "{:?} < {:?}", pair[0], pair[1]);
+                }
+            }
+
+            #[test]
+            #[cfg(feature = "bin-proto")]
+            fn test_bin_proto_uses_repr() {
+                use bin_proto::{BigEndian, BitDecodeExt as _, BitEncodeExt as _};
+
+                for value in [$( $name::$variant ),+] {
+                    let mut buf = [0; size_of::<$repr>()];
+                    assert_eq!(size_of::<$repr>() as u64, value.encode_bytes_buf::<BigEndian>(&mut buf).unwrap());
+                    assert_eq!(value.to_repr().to_be_bytes(), buf, "{value:?}");
+                    assert_eq!(value, $name::decode_all_bytes::<BigEndian>(&buf).unwrap());
+                }
+                for raw in <$repr>::MIN..=<$repr>::MAX {
+                    let decoded = $name::decode_all_bytes::<BigEndian>(&raw.to_be_bytes()).ok();
+                    assert_eq!($name::from_repr(raw), decoded, "{raw:#06X}");
+                }
+            }
+
+            #[test]
+            #[cfg(feature = "pyo3")]
+            fn test_py_uses_repr() {
+                use pyo3::{Py, Python};
+
+                Python::initialize();
+                Python::attach(|py| {
+                    for value in [$( $name::$variant ),+] {
+                        let a = Py::new(py, value).unwrap();
+                        let v = value.to_repr();
+                        let index = value as $repr;
+                        pyo3::py_run!(py, a v index, r"
+assert int(a) == v
+assert a == v and v == a
+assert not (a != v)
+assert v == index or a != index
+try:
+    hash(a)
+    raise AssertionError('must not be hashable')
+except TypeError:
+    pass
+");
+                    }
+                });
+            }
+        }
+    };
+}
+
 /// Generate `TryFrom<$typ>` and `From<$enum_name>` implementations for a given enum with its type
 macro_rules! enum_impls {
     ($ns:tt, $enum_name:tt, $typ:ty) => {
@@ -173,6 +338,10 @@ macro_rules! enum_impls {
             }
         }
 
+        $crate::utils::enum_impls!(@tests $ns, $enum_name, $typ);
+    };
+
+    (@tests $ns:tt, $enum_name:tt, $typ:ty) => {
         #[cfg(test)]
         mod enum_impls_tests {
             #[test]
@@ -466,6 +635,8 @@ pub(crate) use assert_display_hash;
 #[cfg(any(feature = "uds", feature = "doip"))]
 pub(crate) use bin_proto_word_wrapper_test;
 pub(crate) use bin_proto_wrapper_test;
+#[cfg(any(feature = "uds", feature = "doip"))]
+pub(crate) use compact_enum;
 pub(crate) use enum_byte_wrapper;
 pub(crate) use enum_impls;
 #[cfg(feature = "doip")]
