@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(obd2, DataPid, DataPidByte);
 python_test!(obd2, DataPid, PidSupport0120, PidSupport6180);
 

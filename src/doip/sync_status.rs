@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(doip, SyncStatus, SyncStatusByte, display = @"14520419517183707886");
 python_test!(doip, SyncStatus, VinGidSynchronized, VinGidNotSynchronized);
 

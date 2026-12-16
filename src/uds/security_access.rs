@@ -3,8 +3,6 @@
 //!
 //! Currently, only default seed/key (0x01/0x02) are supported
 
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, SecurityOperation, SecurityOperationByte);
 python_test!(uds, SecurityOperation, RequestSeed, SendKey);
 

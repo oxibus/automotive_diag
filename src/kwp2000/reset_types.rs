@@ -1,7 +1,5 @@
 //! This service requests the ECU to perform a reset
 
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(kwp2000, ResetType, ResetTypeByte, display = @"157395241436022347");
 python_test!(kwp2000, ResetType, PowerOnReset, NonVolatileMemoryReset);
 

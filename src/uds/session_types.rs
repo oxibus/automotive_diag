@@ -1,6 +1,22 @@
-use crate::utils::{enum_wrapper, python_test};
+enum_impls!(uds, UdsSessionType, u8);
+bin_proto_wrapper_test!(uds, UdsSessionType, UdsSessionTypeByte);
 
-enum_wrapper!(uds, UdsSessionType, UdsSessionTypeByte);
+range_enum! {
+    /// Any diagnostic session type byte: either a [`UdsSessionType`], or a value of one of its reserved or specific ranges.
+    pub enum UdsSessionTypeByte(u8) {
+        /// A value defined by [`UdsSessionType`]
+        Standard(UdsSessionType),
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range.
+        ///
+        /// Also holds `0x80..=0xFF`, which are not valid sub-function values (bit 7 is the
+        /// suppressPosRspMsgIndicationBit; use `SubFunctionByte::value()` first).
+        else IsoSaeReserved(IsoSaeReservedSession),
+        /// Vehicle manufacturer specific: `0x40..=0x5F`
+        VehicleManufacturerSpecific(VehicleManufacturerSpecificSession) = 0x40..=0x5F,
+        /// System supplier specific: `0x60..=0x7E`
+        SystemSupplierSpecific(SystemSupplierSpecificSession) = 0x60..=0x7E,
+    }
+}
 python_test!(uds, UdsSessionType, Default, Programming);
 
 /// UDS Diagnostic session modes. Handled by SID 0x10

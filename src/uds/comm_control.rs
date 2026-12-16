@@ -12,6 +12,11 @@ pub enum CommunicationType {
     All,
 }
 
+range_type!(
+    /// Custom subnet number
+    CustomSubnet(u8): 0x01..=0x0E
+);
+
 /// ECU communication subnet type
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -21,7 +26,7 @@ pub enum Subnet {
     /// All subnets
     All,
     /// Custom Subnet ID. Values range from 0x01-0x0E
-    Custom(u8),
+    Custom(CustomSubnet),
     /// Only received subnets
     RxOnly,
 }
@@ -39,7 +44,7 @@ pub fn decode_communication_type(value: u8) -> Result<(CommunicationType, Subnet
     let subnet = match value >> 4 {
         0x00 => Subnet::All,
         0x0F => Subnet::RxOnly,
-        x => Subnet::Custom(x),
+        x => Subnet::Custom(CustomSubnet([x])),
     };
 
     Ok((typ, subnet))
@@ -56,7 +61,7 @@ pub fn encode_communication_type(typ: CommunicationType, subnet: Subnet) -> u8 {
 
     let subnet = match subnet {
         Subnet::All => 0x00,
-        Subnet::Custom(x) => x,
+        Subnet::Custom(x) => x.get(),
         Subnet::RxOnly => 0x0F,
     };
 
@@ -66,6 +71,15 @@ pub fn encode_communication_type(typ: CommunicationType, subnet: Subnet) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn custom_subnet_range() {
+        assert!(CustomSubnet::new(0).is_none());
+        assert!(CustomSubnet::new(0x0F).is_none());
+        assert!(CustomSubnet::new(0x10).is_none());
+        assert_eq!(CustomSubnet::new(0x01).unwrap().get(), 0x01);
+        assert_eq!(CustomSubnet::new(0x0E).unwrap().get(), 0x0E);
+    }
 
     #[test]
     fn encode_decode_enum() {

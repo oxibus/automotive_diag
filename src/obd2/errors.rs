@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(obd2, Obd2Error, Obd2ErrorByte, display = @"5836240184362350709");
 python_test!(obd2, Obd2Error, GeneralReject, FormatIncorrect);
 

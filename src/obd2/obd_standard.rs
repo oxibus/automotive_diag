@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(obd2, ObdStandard, ObdStandardByte, display = @"16384231687073919054");
 python_test!(obd2, ObdStandard, OBD_II_CARB, OBD_EPA);
 

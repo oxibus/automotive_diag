@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, TimingParameterAccessType, TimingParameterAccessTypeByte, display = @"11602094785632830351");
 python_test!(
     uds,

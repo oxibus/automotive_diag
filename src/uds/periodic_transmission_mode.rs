@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, PeriodicTransmissionMode, PeriodicTransmissionModeByte);
 python_test!(uds, PeriodicTransmissionMode, SendAtSlowRate, StopSending);
 

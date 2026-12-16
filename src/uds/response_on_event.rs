@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, ResponseOnEventType, ResponseOnEventTypeByte, display = @"15864467697923846817");
 python_test!(
     uds,

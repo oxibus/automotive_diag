@@ -3,10 +3,6 @@
 use core::cmp::Ordering;
 use core::fmt;
 
-use crate::utils::{
-    assert_display_hash, bin_proto_word_wrapper_test, compact_enum, enum_impls, python_test,
-};
-
 enum_impls!(@tests uds, DataIdentifier, u16);
 assert_display_hash!(DataIdentifier, @"2364865490780342878");
 bin_proto_word_wrapper_test!(uds, DataIdentifier, DataIdentifierWord);
@@ -19,7 +15,7 @@ compact_enum! {
     /// Only the individually defined identifiers of ISO 14229-1:2020 Annex C.1 are listed as variants.
     /// Use [`DataIdentifierWord`] to represent any 16-bit identifier, including the ones that belong
     /// to one of the ranges defined by the standard.
-    pub struct DataIdentifier: u16 {
+    pub struct DataIdentifier(u16) {
         /// Boot Software Identification
         BootSoftwareIdentification = 0xF180,
 
@@ -133,64 +129,15 @@ compact_enum! {
     }
 }
 
-/// Generate a data identifier range type, which (like [`NonZeroU16`](core::num::NonZeroU16))
-/// can only hold the `u16` values matching the given pattern.
+/// Generate a data identifier range type with [`range_type!`], and its conversion into
+/// [`DataIdentifierWord`].
 macro_rules! did_range {
     ($(#[$doc:meta])* $variant:ident($name:ident): $range:pat) => {
-        $(#[$doc])*
-        #[doc = ""]
-        #[doc = concat!("Can only hold values in `", stringify!($range), "`.")]
-        #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-        #[cfg_attr(feature = "serde", serde(try_from = "u16", into = "u16"))]
-        pub struct $name(u16);
-
-        impl $name {
-            #[doc = concat!("Returns `Some` if `did` is in `", stringify!($range), "`, or `None` otherwise.")]
-            #[must_use]
-            pub const fn new(did: u16) -> Option<Self> {
-                match did {
-                    $range => Some(Self(did)),
-                    _ => None,
-                }
-            }
-
-            /// Returns the data identifier value.
-            #[must_use]
-            pub const fn get(self) -> u16 {
-                self.0
-            }
-        }
-
-        impl From<$name> for u16 {
-            fn from(value: $name) -> Self {
-                value.0
-            }
-        }
+        range_type!($(#[$doc])* $name(u16): $range);
 
         impl From<$name> for DataIdentifierWord {
             fn from(value: $name) -> Self {
                 Self::$variant(value)
-            }
-        }
-
-        impl TryFrom<u16> for $name {
-            type Error = &'static str;
-            fn try_from(did: u16) -> Result<Self, Self::Error> {
-                Self::new(did).ok_or(concat!("bad ", stringify!($name)))
-            }
-        }
-
-        impl fmt::Debug for $name {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                write!(f, "{}({:#06X})", stringify!($name), self.0)
-            }
-        }
-
-        #[cfg(feature = "defmt")]
-        impl defmt::Format for $name {
-            fn format(&self, fmt: defmt::Formatter) {
-                defmt::write!(fmt, "{=str}({=u16:#06X})", stringify!($name), self.0);
             }
         }
     };
@@ -266,10 +213,13 @@ did_range!(
 /// assert_eq!(DataIdentifierWord::from(0x1234), DataIdentifierWord::VehicleManufacturerSpecific(did));
 /// assert!(VehicleManufacturerSpecificDid::new(0xF190).is_none());
 /// ```
+///
+/// Not `#[non_exhaustive]`: every value already has a variant, so a new standard range would
+/// reclassify values and ship in a breaking release anyway.
 #[derive(Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(from = "u16", into = "u16"))]
-#[non_exhaustive]
 pub enum DataIdentifierWord {
     /// An individually standardized data identifier
     Standard(DataIdentifier),
@@ -313,7 +263,7 @@ pub enum DataIdentifierWord {
 impl DataIdentifierWord {
     /// Convert a raw 16-bit data identifier. Every value maps to exactly one variant.
     #[must_use]
-    pub const fn new(did: u16) -> Self {
+    pub const fn from_raw(did: u16) -> Self {
         if let Some(v) = DataIdentifier::from_repr(did) {
             return Self::Standard(v);
         }
@@ -358,7 +308,7 @@ impl DataIdentifierWord {
         }
         // All remaining values are ISO/SAE reserved (verified by the `partition` test).
         // Constructing it directly avoids an unreachable panic path.
-        Self::IsoSaeReserved(IsoSaeReservedDid(did))
+        Self::IsoSaeReserved(IsoSaeReservedDid(did.to_be_bytes()))
     }
 
     /// Returns the raw 16-bit data identifier.
@@ -385,7 +335,7 @@ impl DataIdentifierWord {
         }
     }
 
-    /// The variant name, used by `Debug` and `defmt::Format`
+    /// The variant name, used by `Debug`
     const fn name(self) -> &'static str {
         match self {
             Self::Standard(_) => "Standard",
@@ -425,7 +375,7 @@ impl DataIdentifierWord {
 
 impl From<u16> for DataIdentifierWord {
     fn from(did: u16) -> Self {
-        Self::new(did)
+        Self::from_raw(did)
     }
 }
 
@@ -453,6 +403,13 @@ impl Ord for DataIdentifierWord {
     }
 }
 
+// Like `Ord`, based on the raw value (one per variant), so `DataIdentifier` needs no `Hash`.
+impl core::hash::Hash for DataIdentifierWord {
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        self.get().hash(state);
+    }
+}
+
 impl fmt::Debug for DataIdentifierWord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match (*self, self.low_byte()) {
@@ -460,18 +417,6 @@ impl fmt::Debug for DataIdentifierWord {
             (Self::Standard(v), _) => fmt::Debug::fmt(&v, f),
             (_, Some(low)) => write!(f, "{}({low:#04X})", self.name()),
             (_, None) => write!(f, "{}({:#06X})", self.name(), self.get()),
-        }
-    }
-}
-
-#[cfg(feature = "defmt")]
-impl defmt::Format for DataIdentifierWord {
-    fn format(&self, fmt: defmt::Formatter) {
-        match (*self, self.low_byte()) {
-            // Derived `Format::format` is `unreachable!()`: delegate via `write!` like defmt itself does.
-            (Self::Standard(v), _) => defmt::write!(fmt, "{}", v),
-            (_, Some(low)) => defmt::write!(fmt, "{=str}({=u8:#04X})", self.name(), low),
-            (_, None) => defmt::write!(fmt, "{=str}({=u16:#06X})", self.name(), self.get()),
         }
     }
 }
@@ -492,7 +437,7 @@ impl<E: bin_proto::Endianness, Ctx> bin_proto::BitDecode<E, Ctx> for DataIdentif
     where
         R: bin_proto::BitRead + ?Sized,
     {
-        <u16 as bin_proto::BitDecode<E, _>>::decode(read, ctx, ()).map(Self::new)
+        <u16 as bin_proto::BitDecode<E, _>>::decode(read, ctx, ()).map(Self::from_raw)
     }
 }
 
@@ -621,9 +566,11 @@ mod tests {
     }
 
     #[cfg(all(feature = "defmt", feature = "std"))]
+    /// Derived impls can only be formatted via `export::fmt` (tag index + data), see
+    /// <https://github.com/knurling-rs/defmt/issues/963#issuecomment-7708488499>
     fn defmt_bytes<T: defmt::Format>(value: &T) -> Vec<u8> {
         let _ = defmt::export::fetch_bytes();
-        defmt::Format::format(value, defmt::export::make_formatter());
+        defmt::export::fmt(value);
         defmt::export::fetch_bytes()
     }
 
@@ -634,28 +581,33 @@ mod tests {
             haystack.windows(needle.len()).any(|w| w == needle)
         }
 
-        // Derived impls can only be formatted via `export::fmt` (tag index + data), see
-        // https://github.com/knurling-rs/defmt/issues/963#issuecomment-7708488499
-        let _ = defmt::export::fetch_bytes();
-        defmt::export::fmt(&DataIdentifier::Vin);
-        let direct = defmt::export::fetch_bytes();
-        // `Standard` values delegate to `DataIdentifier`: "{}" index, then the same tag index + data
-        let wrapped = defmt_bytes(&DataIdentifierWord::from(0xF190));
+        // `DataIdentifier` is a derived 3-byte encoding (tag index + variant index)
+        let direct = defmt_bytes(&DataIdentifier::Vin);
         assert_eq!(3, direct.len());
-        assert_eq!(5, wrapped.len());
-        assert_eq!(direct[2], wrapped[4]);
+        // `Standard` nests it: outer tag index + variant index, then the same encoding
+        let wrapped = defmt_bytes(&DataIdentifierWord::from(0xF190));
+        assert!(wrapped.ends_with(&direct[2..]), "{wrapped:?}");
 
+        // Names are interned format strings, never sent as runtime strings
         let bytes = defmt_bytes(&DataIdentifierWord::Periodic(0x05));
-        assert!(contains(&bytes, b"Periodic"));
+        assert!(!contains(&bytes, b"Periodic"), "{bytes:?}");
         assert_eq!(Some(&0x05), bytes.last());
 
         let bytes = defmt_bytes(&DataIdentifierWord::from(0x1234));
-        assert!(contains(&bytes, b"VehicleManufacturerSpecific"));
-        assert!(bytes.ends_with(&[0x34, 0x12]));
+        assert!(
+            !contains(&bytes, b"VehicleManufacturerSpecific"),
+            "{bytes:?}"
+        );
+        assert!(contains(&bytes, &[0x34, 0x12]), "{bytes:?}");
 
         let bytes = defmt_bytes(&VehicleManufacturerSpecificDid::new(0x1234).unwrap());
-        assert!(contains(&bytes, b"VehicleManufacturerSpecificDid"));
-        assert!(bytes.ends_with(&[0x34, 0x12]));
+        assert!(
+            !contains(&bytes, b"VehicleManufacturerSpecificDid"),
+            "{bytes:?}"
+        );
+        assert!(contains(&bytes, &[0x34, 0x12]), "{bytes:?}");
+        // sequence tag, format index, value, terminator
+        assert_eq!(8, bytes.len(), "{bytes:?}");
     }
 
     #[test]

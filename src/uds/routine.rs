@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, RoutineControlType, RoutineControlTypeByte);
 python_test!(uds, RoutineControlType, StartRoutine, StopRoutine);
 

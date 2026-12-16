@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(kwp2000, KwpError, KwpErrorByte);
 python_test!(kwp2000, KwpError, GeneralReject, ServiceNotSupported);
 

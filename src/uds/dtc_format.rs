@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, DtcFormatIdentifier, DtcFormatIdentifierByte, display = @"8657526071474063019");
 python_test!(uds, DtcFormatIdentifier, SaeJ2012DaFormat00, Iso14229Format);
 

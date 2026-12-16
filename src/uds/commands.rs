@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 /// Negative response service identifier (`A_NR_SI`), ISO 14229-1:2020 8.5 and Table 2.
 pub const NEGATIVE_RESPONSE_SID: u8 = 0x7F;
 

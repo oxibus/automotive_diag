@@ -10,6 +10,10 @@
 )))]
 compile_error!("At least one of the features `doip`, `kwp2000`, `obd2`, or `uds` must be enabled!");
 
+// Declared first with `#[macro_use]`, so its macros can call each other by name.
+#[macro_use]
+mod utils;
+
 #[cfg(feature = "doip")]
 pub mod doip;
 #[cfg(feature = "kwp2000")]
@@ -19,8 +23,7 @@ pub mod obd2;
 #[cfg(feature = "uds")]
 pub mod uds;
 
-mod utils;
-pub use utils::{ByteWrapper, WordWrapper};
+pub use utils::ByteWrapper;
 
 #[cfg(test)]
 mod tests {

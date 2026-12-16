@@ -72,87 +72,16 @@ where
     }
 }
 
-/// A wrapper around a 16-bit word, which can be either an ISO-standardized value for a specific enum
-/// or an implementation-specific/invalid `Extended` value wrapping original `u16`.
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum WordWrapper<T> {
-    Standard(T),
-    Extended(u16),
-}
-
-impl<T: Debug> Debug for WordWrapper<T> {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self {
-            // For standard values, delegate to the Debug implementation of the inner type.
-            Self::Standard(v) => Debug::fmt(v, f),
-            Self::Extended(v) => write!(f, "Extended({v:#06X})"),
-        }
-    }
-}
-
-#[cfg(feature = "defmt")]
-impl<T: defmt::Format> defmt::Format for WordWrapper<T> {
-    fn format(&self, fmt: defmt::Formatter) {
-        match self {
-            // Derived `Format::format` is `unreachable!()`: delegate via `write!` like defmt itself does.
-            Self::Standard(v) => defmt::write!(fmt, "{}", v),
-            Self::Extended(v) => defmt::write!(fmt, "Extended({:#06X})", v),
-        }
-    }
-}
-
-impl<T: Into<u16>> From<WordWrapper<T>> for u16 {
-    fn from(value: WordWrapper<T>) -> Self {
-        match value {
-            WordWrapper::Standard(v) => v.into(),
-            WordWrapper::Extended(v) => v,
-        }
-    }
-}
-
-#[cfg(feature = "bin-proto")]
-impl<E, Ctx, T> bin_proto::BitEncode<E, Ctx> for WordWrapper<T>
-where
-    E: bin_proto::Endianness,
-    T: Into<u16> + Copy,
-{
-    fn encode<W>(&self, write: &mut W, ctx: &mut Ctx, (): ()) -> bin_proto::Result<()>
-    where
-        W: bin_proto::BitWrite + ?Sized,
-    {
-        <u16 as bin_proto::BitEncode<E, _>>::encode(&(*self).into(), write, ctx, ())
-    }
-}
-
-#[cfg(feature = "bin-proto")]
-impl<E, Ctx, T> bin_proto::BitDecode<E, Ctx> for WordWrapper<T>
-where
-    E: bin_proto::Endianness,
-    u16: TryInto<T>,
-{
-    fn decode<R>(read: &mut R, ctx: &mut Ctx, (): ()) -> bin_proto::Result<Self>
-    where
-        R: bin_proto::BitRead + ?Sized,
-    {
-        let word = <u16 as bin_proto::BitDecode<E, _>>::decode(read, ctx, ())?;
-        Ok(match word.try_into() {
-            Ok(v) => Self::Standard(v),
-            Err(_) => Self::Extended(word),
-        })
-    }
-}
-
 /// For a byte enum, generate `TryFrom<u8> -> $enum_name`, `From<$enum_name> -> u8`, and `ByteWrapper` alias with conversions
 macro_rules! enum_wrapper {
     ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
-        $crate::utils::enum_impls!($ns, $enum_name, u8);
-        $crate::utils::enum_byte_wrapper!($ns, $enum_name, $enum_wrapper);
-        $crate::utils::bin_proto_wrapper_test!($ns, $enum_name, $enum_wrapper);
+        enum_impls!($ns, $enum_name, u8);
+        enum_byte_wrapper!($ns, $enum_name, $enum_wrapper);
+        bin_proto_wrapper_test!($ns, $enum_name, $enum_wrapper);
     };
     ($ns:tt, $enum_name:tt, $enum_wrapper:tt, display = $($arg:tt)*) => {
-        $crate::utils::enum_wrapper!($ns, $enum_name, $enum_wrapper);
-        $crate::utils::assert_display_hash!($enum_name, $($arg)*);
+        enum_wrapper!($ns, $enum_name, $enum_wrapper);
+        assert_display_hash!($enum_name, $($arg)*);
     };
 }
 
@@ -168,7 +97,7 @@ macro_rules! enum_wrapper {
 /// ```text
 /// compact_enum! {
 ///     /// Docs of the public type
-///     pub struct DataIdentifier: u16 {
+///     pub struct DataIdentifier(u16) {
 ///         /// Docs of the variant (also used by `Display`)
 ///         Vin = 0xF190,
 ///     }
@@ -186,7 +115,7 @@ macro_rules! enum_wrapper {
 macro_rules! compact_enum {
     (
         $(#[$meta:meta])*
-        $vis:vis struct $name:ident: $repr:ty {
+        $vis:vis struct $name:ident($repr:ty) {
             $( $(#[$var_meta:meta])* $variant:ident = $value:literal, )+
         }
     ) => {
@@ -435,7 +364,7 @@ macro_rules! enum_impls {
             }
         }
 
-        $crate::utils::enum_impls!(@tests $ns, $enum_name, $typ);
+        enum_impls!(@tests $ns, $enum_name, $typ);
     };
 
     (@tests $ns:tt, $enum_name:tt, $typ:ty) => {
@@ -512,7 +441,7 @@ macro_rules! enum_byte_wrapper {
 /// Generates a python wrapper test
 macro_rules! python_test {
     ($ns:ident, $enum_name:ident, $val1:ident) => {
-        $crate::utils::python_test!($ns, $enum_name, $val1, $val1 =>
+        python_test!($ns, $enum_name, $val1, $val1 =>
             format!(r"
 assert a == enm.{}
 assert a == b
@@ -522,7 +451,7 @@ assert repr(a) == repr(b)
     };
 
     ($ns:ident, $enum_name:ident, $val1:ident, $val2:ident) => {
-        $crate::utils::python_test!($ns, $enum_name, $val1, $val2 =>
+        python_test!($ns, $enum_name, $val1, $val2 =>
             format!(r"
 assert a == enm.{}
 assert b == enm.{}
@@ -648,47 +577,6 @@ macro_rules! bin_proto_wrapper_test {
     };
 }
 
-/// Generate `WordWrapper` alias and conversions for a given `u16` enum
-#[cfg(feature = "doip")]
-macro_rules! enum_word_wrapper {
-    ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
-        #[doc = concat!("Store a 16-bit word, either as a `Standard(", stringify!($enum_name), ")`, or as an `Extended(u16)`.")]
-        pub type $enum_wrapper = $crate::WordWrapper<$enum_name>;
-
-        impl From<$crate::$ns::$enum_name> for $crate::$ns::$enum_wrapper {
-            fn from(value: $crate::$ns::$enum_name) -> Self {
-                Self::Standard(value)
-            }
-        }
-
-        // Implementing it as part of the macro because from_repr is not part of a trait
-        // https://github.com/Peternator7/strum/issues/251
-        impl From<u16> for $crate::WordWrapper<$crate::$ns::$enum_name> {
-            fn from(value: u16) -> Self {
-                match $crate::$ns::$enum_name::from_repr(value) {
-                    Some(v) => $crate::WordWrapper::Standard(v),
-                    None => $crate::WordWrapper::Extended(value),
-                }
-            }
-        }
-
-        #[cfg(test)]
-        mod enum_word_wrapper_tests {
-            #[test]
-            fn test_from() {
-                for value in 0x0000_u16..=0xFFFF {
-                    let v = $crate::$ns::$enum_wrapper::from(value);
-                    let enc: u16 = v.into();
-                    assert_eq!(value, enc, "Wrapped {value:#06X} → {v:?} → {enc:#06X}");
-                    if let $crate::WordWrapper::Standard(std_val) = v {
-                        assert_eq!(v, $crate::$ns::$enum_wrapper::from(std_val));
-                    }
-                }
-            }
-        }
-    };
-}
-
 /// Generate a `bin-proto` roundtrip test for a given `u16` enum wrapper
 #[cfg(any(feature = "uds", feature = "doip"))]
 macro_rules! bin_proto_word_wrapper_test {
@@ -728,35 +616,435 @@ macro_rules! bin_proto_word_wrapper_test {
     };
 }
 
-pub(crate) use assert_display_hash;
+/// `defmt` hex output of a range type's raw value. A typed format string per width keeps the
+/// encoding compact (no nested `{=?}` level), and `macro_rules!` cannot build one per type.
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+pub(crate) trait DefmtHex {
+    fn format_hex(self, fmt: defmt::Formatter);
+}
+
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+impl DefmtHex for u8 {
+    fn format_hex(self, fmt: defmt::Formatter) {
+        defmt::write!(fmt, "{=u8:#04X}", self);
+    }
+}
+
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+impl DefmtHex for u16 {
+    fn format_hex(self, fmt: defmt::Formatter) {
+        defmt::write!(fmt, "{=u16:#06X}", self);
+    }
+}
+
+#[cfg(all(feature = "defmt", any(feature = "uds", feature = "doip")))]
+impl DefmtHex for u32 {
+    fn format_hex(self, fmt: defmt::Formatter) {
+        defmt::write!(fmt, "{=u32:#010X}", self);
+    }
+}
+
+/// Generate a type that, like [`NonZeroU8`](core::num::NonZeroU8), can only hold the `$typ` values
+/// matching `$range`. The field is private, so values are always valid.
 #[cfg(any(feature = "uds", feature = "doip"))]
-pub(crate) use bin_proto_word_wrapper_test;
-pub(crate) use bin_proto_wrapper_test;
+macro_rules! range_type {
+    ($(#[$meta:meta])* $name:ident($typ:ty): $range:pat) => {
+        range_type!(@impl $(#[$meta])* $name($typ));
+
+        impl $name {
+            #[doc = concat!("Returns `Some` if `value` is in `", stringify!($range), "`, or `None` otherwise.")]
+            #[must_use]
+            pub const fn new(value: $typ) -> Option<Self> {
+                match value {
+                    $range => Some(Self(value.to_be_bytes())),
+                    _ => None,
+                }
+            }
+        }
+    };
+
+    (@impl $(#[$meta:meta])* $name:ident($typ:ty)) => {
+        $(#[$meta])*
+        // Stored as big-endian bytes: alignment 1 keeps enums holding it small (e.g. 3 bytes
+        // instead of 4 for a `u16`), and the derived `Ord` still matches the numeric order.
+        #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub struct $name([u8; size_of::<$typ>()]);
+
+        impl $name {
+            /// Returns the raw value.
+            #[must_use]
+            pub const fn get(self) -> $typ {
+                <$typ>::from_be_bytes(self.0)
+            }
+        }
+
+        impl From<$name> for $typ {
+            fn from(value: $name) -> Self {
+                value.get()
+            }
+        }
+
+        impl TryFrom<$typ> for $name {
+            type Error = &'static str;
+            fn try_from(value: $typ) -> Result<Self, Self::Error> {
+                Self::new(value).ok_or(concat!("bad ", stringify!($name)))
+            }
+        }
+
+        impl core::fmt::Debug for $name {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                let width = 2 + 2 * size_of::<$typ>();
+                write!(f, "{}({:#0width$X})", stringify!($name), self.get())
+            }
+        }
+
+        #[cfg(feature = "defmt")]
+        impl defmt::Format for $name {
+            fn format(&self, fmt: defmt::Formatter) {
+                // Only the value: no runtime strings, and a range enum (deriving `defmt::Format`)
+                // prints it as e.g. `VehicleManufacturerSpecific(0x45)`.
+                $crate::utils::DefmtHex::format_hex(self.get(), fmt);
+            }
+        }
+
+        #[cfg(feature = "serde")]
+        impl serde::Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                self.get().serialize(serializer)
+            }
+        }
+
+        #[cfg(feature = "serde")]
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                let value = <$typ as serde::Deserialize>::deserialize(deserializer)?;
+                Self::new(value).ok_or_else(|| {
+                    <D::Error as serde::de::Error>::custom(concat!("bad ", stringify!($name)))
+                })
+            }
+        }
+    };
+}
+
+/// Generate an enum that maps every `$typ` value to exactly one variant, so that conversions in
+/// both directions cannot fail and invalid values cannot be represented:
+/// - `Standard($std)` holds the values defined by the `$std` enum,
+/// - each range variant holds a [`range_type!`] that only accepts values in its range,
+/// - the `else` variant holds all remaining values (typically the ISO/SAE reserved ones).
+///
+/// Also generates the conversions, `Debug`, `defmt`, `serde`, `bin-proto`, numeric ordering,
+/// and an exhaustive test that every value maps to exactly one variant and back.
 #[cfg(any(feature = "uds", feature = "doip"))]
-pub(crate) use compact_enum;
-pub(crate) use enum_byte_wrapper;
-pub(crate) use enum_impls;
-#[cfg(feature = "doip")]
-pub(crate) use enum_word_wrapper;
-pub(crate) use enum_wrapper;
-pub(crate) use python_test;
+macro_rules! range_enum {
+    (
+        $(#[$meta:meta])*
+        pub enum $name:ident($typ:ty) {
+            $(#[$std_meta:meta])*
+            Standard($std:ident),
+            $(#[$else_meta:meta])*
+            else $else_variant:ident($else_ty:ident),
+            $(
+                $(#[$var_meta:meta])*
+                $variant:ident($var_ty:ident) = $range:pat
+            ),* $(,)?
+        }
+    ) => {
+        $(
+            range_type!(
+                #[doc = concat!("A value of the [`", stringify!($name), "::", stringify!($variant), "`] range.")]
+                $var_ty($typ): $range
+            );
+
+            impl From<$var_ty> for $name {
+                fn from(value: $var_ty) -> Self {
+                    Self::$variant(value)
+                }
+            }
+        )*
+
+        range_type!(@impl
+            #[doc = concat!("A value of the [`", stringify!($name), "::", stringify!($else_variant), "`] range: ")]
+            #[doc = concat!("any value that is neither a [`", stringify!($std), "`] nor in one of the other ranges.")]
+            $else_ty($typ)
+        );
+
+        impl $else_ty {
+            /// Returns `Some` if `value` is not a standard value and not in any other range.
+            #[must_use]
+            pub const fn new(value: $typ) -> Option<Self> {
+                match $name::from_raw(value) {
+                    $name::$else_variant(v) => Some(v),
+                    _ => None,
+                }
+            }
+        }
+
+        impl From<$else_ty> for $name {
+            fn from(value: $else_ty) -> Self {
+                Self::$else_variant(value)
+            }
+        }
+
+        $(#[$meta])*
+        ///
+        /// Every value maps to exactly one variant, and converts back to the same value.
+        /// Values are ordered by their numeric value. With `serde`, it is (de)serialized as that
+        /// raw number, not as a variant name.
+        ///
+        /// Not `#[non_exhaustive]`: every value already has a variant, so a new standard range would
+        /// reclassify values and ship in a breaking release anyway.
+        #[derive(Copy, Clone, PartialEq, Eq)]
+        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+        pub enum $name {
+            $(#[$std_meta])*
+            Standard($std),
+            $(#[$else_meta])*
+            $else_variant($else_ty),
+            $(
+                $(#[$var_meta])*
+                $variant($var_ty),
+            )*
+        }
+
+        impl $name {
+            /// Convert a raw value. Every value maps to exactly one variant, so unlike the
+            /// `new` constructors of the range types, this cannot fail.
+            #[must_use]
+            pub const fn from_raw(value: $typ) -> Self {
+                if let Some(v) = $std::from_repr(value) {
+                    return Self::Standard(v);
+                }
+                $(
+                    if let Some(v) = $var_ty::new(value) {
+                        return Self::$variant(v);
+                    }
+                )*
+                Self::$else_variant($else_ty(value.to_be_bytes()))
+            }
+
+            /// Returns the raw value.
+            #[must_use]
+            pub const fn get(self) -> $typ {
+                match self {
+                    Self::Standard(v) => v.to_repr(),
+                    Self::$else_variant(v) => v.get(),
+                    $( Self::$variant(v) => v.get(), )*
+                }
+            }
+
+            /// The variant name, used by `Debug`
+            const fn variant_name(self) -> &'static str {
+                match self {
+                    Self::Standard(_) => "Standard",
+                    Self::$else_variant(_) => stringify!($else_variant),
+                    $( Self::$variant(_) => stringify!($variant), )*
+                }
+            }
+        }
+
+        impl From<$typ> for $name {
+            fn from(value: $typ) -> Self {
+                Self::from_raw(value)
+            }
+        }
+
+        impl From<$name> for $typ {
+            fn from(value: $name) -> Self {
+                value.get()
+            }
+        }
+
+        impl From<$std> for $name {
+            fn from(value: $std) -> Self {
+                Self::Standard(value)
+            }
+        }
+
+        impl PartialOrd for $name {
+            fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+                Some(self.cmp(other))
+            }
+        }
+
+        impl Ord for $name {
+            fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+                self.get().cmp(&other.get())
+            }
+        }
+
+        // Like `Ord`, based on the raw value (one per variant), so the standard enum needs no `Hash`.
+        impl core::hash::Hash for $name {
+            fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+                self.get().hash(state);
+            }
+        }
+
+        impl core::fmt::Debug for $name {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                match self {
+                    // Like `ByteWrapper`, delegate standard values to the inner type.
+                    Self::Standard(v) => core::fmt::Debug::fmt(v, f),
+                    _ => {
+                        let width = 2 + 2 * size_of::<$typ>();
+                        write!(f, "{}({:#0width$X})", self.variant_name(), self.get())
+                    }
+                }
+            }
+        }
+
+        #[cfg(feature = "serde")]
+        impl serde::Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                self.get().serialize(serializer)
+            }
+        }
+
+        #[cfg(feature = "serde")]
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                <$typ as serde::Deserialize>::deserialize(deserializer).map(Self::from_raw)
+            }
+        }
+
+        #[cfg(feature = "bin-proto")]
+        impl<E: bin_proto::Endianness, Ctx> bin_proto::BitEncode<E, Ctx> for $name {
+            fn encode<W>(&self, write: &mut W, ctx: &mut Ctx, (): ()) -> bin_proto::Result<()>
+            where
+                W: bin_proto::BitWrite + ?Sized,
+            {
+                <$typ as bin_proto::BitEncode<E, _>>::encode(&self.get(), write, ctx, ())
+            }
+        }
+
+        #[cfg(feature = "bin-proto")]
+        impl<E: bin_proto::Endianness, Ctx> bin_proto::BitDecode<E, Ctx> for $name {
+            fn decode<R>(read: &mut R, ctx: &mut Ctx, (): ()) -> bin_proto::Result<Self>
+            where
+                R: bin_proto::BitRead + ?Sized,
+            {
+                <$typ as bin_proto::BitDecode<E, _>>::decode(read, ctx, ()).map(Self::from_raw)
+            }
+        }
+
+        #[cfg(test)]
+        mod range_enum_tests {
+            use super::*;
+
+            /// Every value is a standard value or belongs to exactly one range, and converts
+            /// to and from the enum without loss.
+            #[test]
+            fn partition() {
+                for value in <$typ>::MIN..=<$typ>::MAX {
+                    let matches = [
+                        $std::from_repr(value).is_some(),
+                        $else_ty::new(value).is_some(),
+                        $( $var_ty::new(value).is_some(), )*
+                    ];
+                    let count = matches.iter().filter(|v| **v).count();
+                    assert_eq!(1, count, "{value:#X} matches {count} ranges");
+
+                    let wrapped = $name::from(value);
+                    assert_eq!(value, wrapped.get(), "{value:#X} → {wrapped:?}");
+                    assert_eq!(value, <$typ>::from(wrapped));
+                    match wrapped {
+                        $name::Standard(v) => assert_eq!(wrapped, $name::from(v)),
+                        $name::$else_variant(v) => {
+                            assert_eq!(Some(v), $else_ty::new(value));
+                            assert_eq!(Ok(v), $else_ty::try_from(value));
+                            assert_eq!(wrapped, $name::from(v));
+                        }
+                        $(
+                            $name::$variant(v) => {
+                                assert_eq!(Some(v), $var_ty::new(value));
+                                assert_eq!(Ok(v), $var_ty::try_from(value));
+                                assert_eq!(wrapped, $name::from(v));
+                            }
+                        )*
+                    }
+                }
+            }
+
+            #[test]
+            fn ordering() {
+                assert!($name::from(<$typ>::MIN) < $name::from(<$typ>::MAX));
+            }
+
+            #[test]
+            fn variant_names() {
+                let mut seen = [""; 2 $( + { let _ = stringify!($variant); 1 } )*];
+                let mut idx = 0;
+                for value in <$typ>::MIN..=<$typ>::MAX {
+                    let wrapped = $name::from(value);
+                    if matches!(wrapped, $name::Standard(_)) {
+                        continue;
+                    }
+                    let name = wrapped.variant_name();
+                    if !seen[..idx].contains(&name) {
+                        seen[idx] = name;
+                        idx += 1;
+                    }
+                }
+                assert_eq!(seen.len() - 1, idx, "every range variant must be used: {seen:?}");
+                assert_eq!("Standard", $name::Standard($std::from_repr(
+                    (<$typ>::MIN..=<$typ>::MAX).find(|v| $std::from_repr(*v).is_some()).unwrap()
+                ).unwrap()).variant_name());
+            }
+
+            #[test]
+            #[cfg(feature = "std")]
+            fn debug() {
+                for value in <$typ>::MIN..=<$typ>::MAX {
+                    let wrapped = $name::from(value);
+                    let text = format!("{wrapped:?}");
+                    match wrapped {
+                        $name::Standard(v) => assert_eq!(format!("{v:?}"), text),
+                        _ => assert!(text.starts_with(wrapped.variant_name()), "{text}"),
+                    }
+                }
+            }
+
+            #[test]
+            #[cfg(all(feature = "defmt", feature = "std"))]
+            fn defmt() {
+                // Derived impls can only be formatted via `export::fmt` (tag index + data)
+                for value in <$typ>::MIN..=<$typ>::MAX {
+                    let wrapped = $name::from(value);
+                    let _ = defmt::export::fetch_bytes();
+                    defmt::export::fmt(&wrapped);
+                    let bytes = defmt::export::fetch_bytes();
+                    // Variant names are interned format strings, never sent as runtime strings
+                    let name = wrapped.variant_name().as_bytes();
+                    assert!(!bytes.windows(name.len()).any(|w| w == name), "{wrapped:?}: {bytes:?}");
+                    if !matches!(wrapped, $name::Standard(_)) {
+                        // tag + variant index, then the range type as a nested sequence:
+                        // sequence tag, format index, value, terminator
+                        let n = size_of::<$typ>();
+                        assert_eq!(9 + n, bytes.len(), "{wrapped:?}: {bytes:?}");
+                        assert_eq!(&value.to_le_bytes()[..], &bytes[7..7 + n], "{wrapped:?}: {bytes:?}");
+                    }
+                }
+            }
+
+            #[test]
+            #[cfg(all(feature = "serde", feature = "std"))]
+            fn serde() {
+                for value in <$typ>::MIN..=<$typ>::MAX {
+                    let wrapped = $name::from(value);
+                    let json = serde_json::to_string(&wrapped).unwrap();
+                    assert_eq!(value.to_string(), json);
+                    assert_eq!(wrapped, serde_json::from_str(&json).unwrap());
+                    if let $name::$else_variant(v) = wrapped {
+                        assert_eq!(v, serde_json::from_str(&json).unwrap());
+                    }
+                }
+            }
+        }
+    };
+}
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
-    use super::{ByteWrapper, WordWrapper};
-
-    #[test]
-    fn test_word_wrapper_debug() {
-        assert_eq!(format!("{:?}", WordWrapper::<u16>::Standard(5)), "5");
-        assert_eq!(
-            format!("{:?}", WordWrapper::<u16>::Extended(0xABCD)),
-            "Extended(0xABCD)"
-        );
-        assert_eq!(
-            format!("{:?}", WordWrapper::<u16>::Extended(0x0005)),
-            "Extended(0x0005)"
-        );
-    }
+    use super::ByteWrapper;
 
     #[test]
     fn test_byte_wrapper_debug() {
@@ -774,44 +1062,10 @@ mod tests {
 
 #[cfg(all(test, feature = "defmt"))]
 mod defmt_tests {
-    use super::{ByteWrapper, WordWrapper};
-
-    #[test]
-    fn word_extended_format() {
-        let base = idx();
-        let _ = defmt::export::fetch_bytes();
-        defmt::Format::format(
-            &WordWrapper::<u16>::Extended(0xABCD),
-            defmt::export::make_formatter(),
-        );
-        let [a, b] = base.to_le_bytes();
-        let [c, d] = (base + 1).to_le_bytes();
-        // "Extended({:#06X})" index, "{=u16}" index, raw little-endian word
-        assert_eq!(
-            defmt::export::fetch_bytes().as_slice(),
-            &[a, b, c, d, 0xCD, 0xAB]
-        );
-    }
+    use super::ByteWrapper;
 
     fn idx() -> u16 {
         defmt::export::fetch_string_index()
-    }
-
-    #[test]
-    fn word_standard_delegates() {
-        let base = idx();
-        let _ = defmt::export::fetch_bytes();
-        defmt::Format::format(
-            &WordWrapper::<u16>::Standard(0x1234),
-            defmt::export::make_formatter(),
-        );
-        let [a, b] = base.to_le_bytes();
-        let [c, d] = (base + 1).to_le_bytes();
-        // "{}" index, "{=u16}" tag index, raw little-endian word
-        assert_eq!(
-            defmt::export::fetch_bytes().as_slice(),
-            &[a, b, c, d, 0x34, 0x12]
-        );
     }
 
     #[test]

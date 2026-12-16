@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, LinkControlModeIdentifier, LinkControlModeIdentifierByte, display = @"14854938591726017062");
 python_test!(uds, LinkControlModeIdentifier, Pc9600Baud, ProgrammingSetup);
 

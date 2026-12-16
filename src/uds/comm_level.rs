@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, CommunicationLevel, CommunicationLevelByte);
 python_test!(uds, CommunicationLevel, EnableRxAndTx, EnableRxDisableTx);
 

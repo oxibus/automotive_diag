@@ -1,6 +1,22 @@
-use crate::utils::{enum_wrapper, python_test};
+enum_impls!(uds, ResetType, u8);
+bin_proto_wrapper_test!(uds, ResetType, ResetTypeByte);
 
-enum_wrapper!(uds, ResetType, ResetTypeByte);
+range_enum! {
+    /// Any reset type byte: either a [`ResetType`], or a value of one of its reserved or specific ranges.
+    pub enum ResetTypeByte(u8) {
+        /// A value defined by [`ResetType`]
+        Standard(ResetType),
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range.
+        ///
+        /// Also holds `0x80..=0xFF`, which are not valid sub-function values (bit 7 is the
+        /// suppressPosRspMsgIndicationBit; use `SubFunctionByte::value()` first).
+        else IsoSaeReserved(IsoSaeReservedReset),
+        /// Vehicle manufacturer specific: `0x40..=0x5F`
+        VehicleManufacturerSpecific(VehicleManufacturerSpecificReset) = 0x40..=0x5F,
+        /// System supplier specific: `0x60..=0x7E`
+        SystemSupplierSpecific(SystemSupplierSpecificReset) = 0x60..=0x7E,
+    }
+}
 python_test!(uds, ResetType, HardReset, SoftReset);
 
 /// Reset ECU subcommand

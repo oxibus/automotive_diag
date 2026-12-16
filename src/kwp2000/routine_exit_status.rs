@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(kwp2000, RoutineExitStatus, RoutineExitStatusByte);
 python_test!(
     kwp2000,

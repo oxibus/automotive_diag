@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, FileTransferMode, FileTransferModeByte);
 python_test!(uds, FileTransferMode, AddFile, ReadFile);
 

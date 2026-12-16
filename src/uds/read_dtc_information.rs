@@ -1,6 +1,5 @@
 #[cfg(doc)]
 use crate::uds::UdsCommand;
-use crate::utils::{enum_wrapper, python_test};
 
 enum_wrapper!(uds, DtcSubFunction, DtcSubFunctionByte, display = @"17847641857695120944");
 python_test!(

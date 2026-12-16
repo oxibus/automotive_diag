@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(doip, PowerMode, PowerModeByte, display = @"6865494478269464291");
 python_test!(doip, PowerMode, NotReady, Ready);
 

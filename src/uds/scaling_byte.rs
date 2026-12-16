@@ -1,5 +1,3 @@
-use crate::utils::{enum_byte_wrapper, enum_impls, python_test};
-
 enum_byte_wrapper!(uds, Scaling, ScalingByte);
 enum_impls!(uds, ScalingType, u8);
 python_test!(uds, ScalingType, Bcd, Ascii);

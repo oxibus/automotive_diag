@@ -1,6 +1,18 @@
-use crate::utils::{enum_wrapper, python_test};
+enum_impls!(doip, ActionCode, u8);
+assert_display_hash!(ActionCode, @"11975332154751864497");
+bin_proto_wrapper_test!(doip, ActionCode, ActionCodeByte);
 
-enum_wrapper!(doip, ActionCode, ActionCodeByte, display = @"11975332154751864497");
+range_enum! {
+    /// Any further action code byte: either an [`ActionCode`], or a value of one of its reserved or OEM specific ranges.
+    pub enum ActionCodeByte(u8) {
+        /// A value defined by [`ActionCode`]
+        Standard(ActionCode),
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedActionCode),
+        /// OEM specific: `0x11..=0xFF`
+        OemSpecific(OemSpecificActionCode) = 0x11..=0xFF,
+    }
+}
 python_test!(
     doip,
     ActionCode,

@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, DtcSettingType, DtcSettingTypeByte);
 python_test!(uds, DtcSettingType, On, Off);
 
