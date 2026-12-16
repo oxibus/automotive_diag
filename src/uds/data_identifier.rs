@@ -3,141 +3,134 @@
 use core::cmp::Ordering;
 use core::fmt;
 
-use crate::utils::{assert_display_hash, bin_proto_word_wrapper_test, enum_impls, python_test};
+use crate::utils::{
+    assert_display_hash, bin_proto_word_wrapper_test, compact_enum, enum_impls, python_test,
+};
 
-enum_impls!(uds, DataIdentifier, u16);
+enum_impls!(@tests uds, DataIdentifier, u16);
 assert_display_hash!(DataIdentifier, @"2364865490780342878");
 bin_proto_word_wrapper_test!(uds, DataIdentifier, DataIdentifierWord);
 python_test!(uds, DataIdentifier, Vin, UdsVersion);
 
-/// Individually standardized UDS Data Identifiers (DIDs), used by e.g. `ReadDataByIdentifier`
-/// (SID 0x22) and `WriteDataByIdentifier` (SID 0x2E).
-///
-/// Only the individually defined identifiers of ISO 14229-1:2020 Annex C.1 are listed as variants.
-/// Use [`DataIdentifierWord`] to represent any 16-bit identifier, including the ones that belong
-/// to one of the ranges defined by the standard.
-#[repr(u16)]
-#[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-#[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]
-#[cfg_attr(feature = "bin-proto", derive(bin_proto::BitDecode))]
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[cfg_attr(feature = "display", derive(displaydoc::Display))]
-#[cfg_attr(feature = "display", ignore_extra_doc_attributes)]
-#[cfg_attr(feature = "iter", derive(strum::EnumIter))]
-#[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[non_exhaustive]
-pub enum DataIdentifier {
-    /// Boot Software Identification
-    BootSoftwareIdentification = 0xF180,
+compact_enum! {
+    /// Individually standardized UDS Data Identifiers (DIDs), used by e.g. `ReadDataByIdentifier`
+    /// (SID 0x22) and `WriteDataByIdentifier` (SID 0x2E).
+    ///
+    /// Only the individually defined identifiers of ISO 14229-1:2020 Annex C.1 are listed as variants.
+    /// Use [`DataIdentifierWord`] to represent any 16-bit identifier, including the ones that belong
+    /// to one of the ranges defined by the standard.
+    pub struct DataIdentifier: u16 {
+        /// Boot Software Identification
+        BootSoftwareIdentification = 0xF180,
 
-    /// Application Software Identification
-    ApplicationSoftwareIdentification = 0xF181,
+        /// Application Software Identification
+        ApplicationSoftwareIdentification = 0xF181,
 
-    /// Application Data Identification
-    ApplicationDataIdentification = 0xF182,
+        /// Application Data Identification
+        ApplicationDataIdentification = 0xF182,
 
-    /// Boot Software Fingerprint
-    BootSoftwareFingerprint = 0xF183,
+        /// Boot Software Fingerprint
+        BootSoftwareFingerprint = 0xF183,
 
-    /// Application Software Fingerprint
-    ApplicationSoftwareFingerprint = 0xF184,
+        /// Application Software Fingerprint
+        ApplicationSoftwareFingerprint = 0xF184,
 
-    /// Application Data Fingerprint
-    ApplicationDataFingerprint = 0xF185,
+        /// Application Data Fingerprint
+        ApplicationDataFingerprint = 0xF185,
 
-    /// Active Diagnostic Session
-    ActiveDiagnosticSession = 0xF186,
+        /// Active Diagnostic Session
+        ActiveDiagnosticSession = 0xF186,
 
-    /// Vehicle Manufacturer Spare Part Number
-    VehicleManufacturerSparePartNumber = 0xF187,
+        /// Vehicle Manufacturer Spare Part Number
+        VehicleManufacturerSparePartNumber = 0xF187,
 
-    /// Vehicle Manufacturer ECU Software Number
-    VehicleManufacturerEcuSoftwareNumber = 0xF188,
+        /// Vehicle Manufacturer ECU Software Number
+        VehicleManufacturerEcuSoftwareNumber = 0xF188,
 
-    /// Vehicle Manufacturer ECU Software Version Number
-    VehicleManufacturerEcuSoftwareVersionNumber = 0xF189,
+        /// Vehicle Manufacturer ECU Software Version Number
+        VehicleManufacturerEcuSoftwareVersionNumber = 0xF189,
 
-    /// System Supplier Identifier
-    SystemSupplierIdentifier = 0xF18A,
+        /// System Supplier Identifier
+        SystemSupplierIdentifier = 0xF18A,
 
-    /// ECU Manufacturing Date
-    EcuManufacturingDate = 0xF18B,
+        /// ECU Manufacturing Date
+        EcuManufacturingDate = 0xF18B,
 
-    /// ECU Serial Number
-    EcuSerialNumber = 0xF18C,
+        /// ECU Serial Number
+        EcuSerialNumber = 0xF18C,
 
-    /// Supported Functional Units
-    SupportedFunctionalUnits = 0xF18D,
+        /// Supported Functional Units
+        SupportedFunctionalUnits = 0xF18D,
 
-    /// Vehicle Manufacturer Kit Assembly Part Number
-    VehicleManufacturerKitAssemblyPartNumber = 0xF18E,
+        /// Vehicle Manufacturer Kit Assembly Part Number
+        VehicleManufacturerKitAssemblyPartNumber = 0xF18E,
 
-    /// Regulation X Software Identification Numbers
-    RegulationXSoftwareIdentificationNumbers = 0xF18F,
+        /// Regulation X Software Identification Numbers
+        RegulationXSoftwareIdentificationNumbers = 0xF18F,
 
-    /// Vehicle Identification Number (VIN)
-    Vin = 0xF190,
+        /// Vehicle Identification Number (VIN)
+        Vin = 0xF190,
 
-    /// Vehicle Manufacturer ECU Hardware Number
-    VehicleManufacturerEcuHardwareNumber = 0xF191,
+        /// Vehicle Manufacturer ECU Hardware Number
+        VehicleManufacturerEcuHardwareNumber = 0xF191,
 
-    /// System Supplier ECU Hardware Number
-    SystemSupplierEcuHardwareNumber = 0xF192,
+        /// System Supplier ECU Hardware Number
+        SystemSupplierEcuHardwareNumber = 0xF192,
 
-    /// System Supplier ECU Hardware Version Number
-    SystemSupplierEcuHardwareVersionNumber = 0xF193,
+        /// System Supplier ECU Hardware Version Number
+        SystemSupplierEcuHardwareVersionNumber = 0xF193,
 
-    /// System Supplier ECU Software Number
-    SystemSupplierEcuSoftwareNumber = 0xF194,
+        /// System Supplier ECU Software Number
+        SystemSupplierEcuSoftwareNumber = 0xF194,
 
-    /// System Supplier ECU Software Version Number
-    SystemSupplierEcuSoftwareVersionNumber = 0xF195,
+        /// System Supplier ECU Software Version Number
+        SystemSupplierEcuSoftwareVersionNumber = 0xF195,
 
-    /// Exhaust Regulation or Type Approval Number
-    ExhaustRegulationOrTypeApprovalNumber = 0xF196,
+        /// Exhaust Regulation or Type Approval Number
+        ExhaustRegulationOrTypeApprovalNumber = 0xF196,
 
-    /// System Name or Engine Type
-    SystemNameOrEngineType = 0xF197,
+        /// System Name or Engine Type
+        SystemNameOrEngineType = 0xF197,
 
-    /// Repair Shop Code or Tester Serial Number
-    RepairShopCodeOrTesterSerialNumber = 0xF198,
+        /// Repair Shop Code or Tester Serial Number
+        RepairShopCodeOrTesterSerialNumber = 0xF198,
 
-    /// Programming Date
-    ProgrammingDate = 0xF199,
+        /// Programming Date
+        ProgrammingDate = 0xF199,
 
-    /// Calibration Repair Shop Code or Calibration Equipment Serial Number
-    CalibrationRepairShopCodeOrCalibrationEquipmentSerialNumber = 0xF19A,
+        /// Calibration Repair Shop Code or Calibration Equipment Serial Number
+        CalibrationRepairShopCodeOrCalibrationEquipmentSerialNumber = 0xF19A,
 
-    /// Calibration Date
-    CalibrationDate = 0xF19B,
+        /// Calibration Date
+        CalibrationDate = 0xF19B,
 
-    /// Calibration Equipment Software Number
-    CalibrationEquipmentSoftwareNumber = 0xF19C,
+        /// Calibration Equipment Software Number
+        CalibrationEquipmentSoftwareNumber = 0xF19C,
 
-    /// ECU Installation Date
-    EcuInstallationDate = 0xF19D,
+        /// ECU Installation Date
+        EcuInstallationDate = 0xF19D,
 
-    /// ODX File
-    OdxFile = 0xF19E,
+        /// ODX File
+        OdxFile = 0xF19E,
 
-    /// Entity
-    Entity = 0xF19F,
+        /// Entity
+        Entity = 0xF19F,
 
-    /// Number of EDR Devices
-    NumberOfEdrDevices = 0xFA10,
+        /// Number of EDR Devices
+        NumberOfEdrDevices = 0xFA10,
 
-    /// EDR Identification
-    EdrIdentification = 0xFA11,
+        /// EDR Identification
+        EdrIdentification = 0xFA11,
 
-    /// EDR Device Address Information
-    EdrDeviceAddressInformation = 0xFA12,
+        /// EDR Device Address Information
+        EdrDeviceAddressInformation = 0xFA12,
 
-    /// UDS Version
-    UdsVersion = 0xFF00,
+        /// UDS Version
+        UdsVersion = 0xFF00,
 
-    /// ISO 15765-2 Transport Layer Segmentation Support
-    TransportLayerSegmentationSupport = 0xFF01,
+        /// ISO 15765-2 Transport Layer Segmentation Support
+        TransportLayerSegmentationSupport = 0xFF01,
+    }
 }
 
 /// Generate a data identifier range type, which (like [`NonZeroU16`](core::num::NonZeroU16))
@@ -184,7 +177,7 @@ macro_rules! did_range {
         impl TryFrom<u16> for $name {
             type Error = &'static str;
             fn try_from(did: u16) -> Result<Self, Self::Error> {
-                Self::new(did).ok_or(concat!("Data identifier is not in the ", stringify!($name), " range"))
+                Self::new(did).ok_or(concat!("bad ", stringify!($name)))
             }
         }
 
@@ -372,7 +365,7 @@ impl DataIdentifierWord {
     #[must_use]
     pub const fn get(self) -> u16 {
         match self {
-            Self::Standard(v) => v as u16,
+            Self::Standard(v) => v.to_repr(),
             Self::Periodic(low) => u16::from_be_bytes([0xF2, low]),
             Self::DynamicallyDefined(low) => u16::from_be_bytes([0xF3, low]),
             Self::ObdMonitor(low) => u16::from_be_bytes([0xF6, low]),

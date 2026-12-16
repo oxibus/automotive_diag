@@ -156,23 +156,289 @@ macro_rules! enum_wrapper {
     };
 }
 
-/// Generate `TryFrom<$typ>` and `From<$enum_name>` implementations for a given enum with its type
+/// Define a public newtype over a private fieldless enum whose wire values are wider than needed
+/// to tell its variants apart, e.g. a few dozen `u16` constants such as `0xF190`.
+///
+/// Rust always stores an enum's discriminant value itself, so `#[repr(u16)] enum E { A = 0xF190 }`
+/// takes 2 bytes. Here the private enum has no explicit discriminants, so the type (and `Option`
+/// of it) is a single byte, and the wire values are mapped with generated `match` statements.
+/// Wrapping it in a struct makes `value as u16` a compile error instead of silently returning
+/// the variant index.
+///
+/// ```text
+/// compact_enum! {
+///     /// Docs of the public type
+///     pub struct DataIdentifier: u16 {
+///         /// Docs of the variant (also used by `Display`)
+///         Vin = 0xF190,
+///     }
+/// }
+/// ```
+///
+/// Generates:
+/// * one associated constant per variant (`DataIdentifier::Vin`), usable in `match` patterns.
+///   Like a `#[non_exhaustive]` enum, matching outside this crate needs a `_` arm.
+/// * `const fn to_repr(self)` / `const fn from_repr(value) -> Option<Self>`, `From` / `TryFrom`
+/// * `Debug`, `Copy`, `Clone`, `Eq`, `Ord` (in declaration order, which must be increasing value
+///   order; checked by the tests), and the optional `bin-proto` (wire values), `defmt`, `display`
+///   (variant docs), `iter`, `pyo3` and `serde` (variant names) support
+#[cfg(any(feature = "uds", feature = "doip"))]
+macro_rules! compact_enum {
+    (
+        $(#[$meta:meta])*
+        $vis:vis struct $name:ident: $repr:ty {
+            $( $(#[$var_meta:meta])* $variant:ident = $value:literal, )+
+        }
+    ) => {
+        /// Private variant list of the public newtype, which owns all the derives. It has the same
+        /// name as the public type (e.g. for `serde` messages), so it lives in a private module.
+        mod compact_enum_kind {
+        #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
+        #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode, bin_proto::BitDecode))]
+        #[cfg_attr(feature = "bin-proto", bin_proto(discriminant_type = $repr))]
+        #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+        #[cfg_attr(feature = "display", derive(displaydoc::Display))]
+        #[cfg_attr(feature = "display", ignore_extra_doc_attributes)]
+        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+        #[non_exhaustive]
+        pub(super) enum $name {
+            $(
+                $(#[$var_meta])*
+                #[cfg_attr(feature = "bin-proto", bin_proto(discriminant = $value))]
+                $variant,
+            )+
+        }
+        }
+
+        $(#[$meta])*
+        #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
+        #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode, bin_proto::BitDecode))]
+        #[cfg_attr(feature = "pyo3", pyo3::pyclass(from_py_object))]
+        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+        #[cfg_attr(feature = "serde", serde(transparent))]
+        $vis struct $name(compact_enum_kind::$name);
+
+        // One constant per variant. With `pyo3` they are also Python class attributes, which
+        // must be declared in the (single) `#[pymethods]` block below.
+        #[cfg(not(feature = "pyo3"))]
+        #[allow(non_upper_case_globals)]
+        impl $name {
+            $( $(#[$var_meta])* pub const $variant: Self = Self(compact_enum_kind::$name::$variant); )+
+        }
+
+        impl $name {
+            #[doc = concat!("Returns the `", stringify!($repr), "` wire value.")]
+            #[must_use]
+            pub const fn to_repr(self) -> $repr {
+                match self.0 {
+                    $( compact_enum_kind::$name::$variant => $value, )+
+                }
+            }
+
+            #[doc = concat!("Returns the value with the given `", stringify!($repr), "` wire value, if any.")]
+            #[must_use]
+            pub const fn from_repr(value: $repr) -> Option<Self> {
+                // A duplicate value fails to compile here (`unreachable_patterns` is denied).
+                #[deny(unreachable_patterns)]
+                match value {
+                    $( $value => Some(Self::$variant), )+
+                    _ => None,
+                }
+            }
+        }
+
+        impl TryFrom<$repr> for $name {
+            type Error = &'static str;
+            fn try_from(value: $repr) -> Result<Self, Self::Error> {
+                Self::from_repr(value).ok_or(concat!("bad ", stringify!($name)))
+            }
+        }
+
+        impl From<$name> for $repr {
+            fn from(value: $name) -> Self {
+                value.to_repr()
+            }
+        }
+
+        impl core::fmt::Debug for $name {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                core::fmt::Debug::fmt(&self.0, f)
+            }
+        }
+
+        #[cfg(feature = "display")]
+        impl core::fmt::Display for $name {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                core::fmt::Display::fmt(&self.0, f)
+            }
+        }
+
+        #[cfg(feature = "defmt")]
+        impl defmt::Format for $name {
+            fn format(&self, fmt: defmt::Formatter) {
+                // Derived `Format::format` is `unreachable!()`: delegate via `write!` like defmt itself does.
+                defmt::write!(fmt, "{}", self.0);
+            }
+
+            // Forward the derived encoding hooks, so the wire data is the same 3 bytes as a derived
+            // enum rather than an extra `"{}"` level (9 bytes). These hidden hooks are what
+            // `#[derive(defmt::Format)]` emits in every user crate, so they are stable within defmt 1.x.
+            fn _format_tag() -> defmt::Str {
+                <compact_enum_kind::$name as defmt::Format>::_format_tag()
+            }
+
+            fn _format_data(&self) {
+                <compact_enum_kind::$name as defmt::Format>::_format_data(&self.0);
+            }
+        }
+
+        #[cfg(feature = "iter")]
+        impl strum::IntoEnumIterator for $name {
+            type Iterator = core::iter::Copied<core::slice::Iter<'static, Self>>;
+            fn iter() -> Self::Iterator {
+                const ALL: &[$name] = &[$( $name::$variant ),+];
+                ALL.iter().copied()
+            }
+        }
+
+        #[cfg(feature = "pyo3")]
+        #[pyo3::pymethods]
+        #[allow(non_upper_case_globals)]
+        impl $name {
+            $( $(#[$var_meta])* #[classattr] pub const $variant: Self = Self(compact_enum_kind::$name::$variant); )+
+
+            fn __int__(&self) -> $repr {
+                self.to_repr()
+            }
+
+            fn __repr__(&self) -> String {
+                format!(concat!(stringify!($name), ".{:?}"), self.0)
+            }
+
+            /// `==` / `!=` against the same type or an `int`; ordering is not supported.
+            fn __richcmp__(
+                &self,
+                other: &pyo3::Bound<'_, pyo3::PyAny>,
+                op: pyo3::pyclass::CompareOp,
+            ) -> pyo3::PyResult<pyo3::Py<pyo3::PyAny>> {
+                use pyo3::types::PyAnyMethods as _;
+                use pyo3::IntoPyObjectExt as _;
+
+                let py = other.py();
+                let other = match other.extract::<$repr>() {
+                    Ok(v) => v,
+                    Err(_) => match other.extract::<Self>() {
+                        Ok(v) => v.to_repr(),
+                        Err(_) => return Ok(py.NotImplemented()),
+                    },
+                };
+                match op {
+                    pyo3::pyclass::CompareOp::Eq => (self.to_repr() == other).into_py_any(py),
+                    pyo3::pyclass::CompareOp::Ne => (self.to_repr() != other).into_py_any(py),
+                    _ => Ok(py.NotImplemented()),
+                }
+            }
+        }
+
+        #[cfg(test)]
+        mod compact_enum_tests {
+            use super::$name;
+
+            const ALL: &[$name] = &[$( $name::$variant ),+];
+
+            #[test]
+            fn test_compact_size() {
+                assert_eq!(1, size_of::<$name>());
+                assert_eq!(1, size_of::<Option<$name>>());
+            }
+
+            #[test]
+            fn test_ord_matches_repr() {
+                for pair in ALL.windows(2) {
+                    assert!(pair[0] < pair[1], "{:?} < {:?}", pair[0], pair[1]);
+                    assert!(pair[0].to_repr() < pair[1].to_repr(), "{:?} < {:?}", pair[0], pair[1]);
+                }
+            }
+
+            #[test]
+            #[cfg(feature = "bin-proto")]
+            fn test_bin_proto_uses_repr() {
+                use bin_proto::{BigEndian, BitDecodeExt as _, BitEncodeExt as _};
+
+                for &value in ALL {
+                    let mut buf = [0; size_of::<$repr>()];
+                    let len = value.encode_bytes_buf::<BigEndian>(&mut buf).unwrap();
+                    assert_eq!(Ok(buf.len()), usize::try_from(len));
+                    assert_eq!(value.to_repr().to_be_bytes(), buf, "{value:?}");
+                }
+                for raw in <$repr>::MIN..=<$repr>::MAX {
+                    let decoded = $name::decode_all_bytes::<BigEndian>(&raw.to_be_bytes()).ok();
+                    assert_eq!($name::from_repr(raw), decoded, "{raw:#06X}");
+                }
+            }
+
+            #[test]
+            #[cfg(feature = "pyo3")]
+            fn test_py_uses_repr() {
+                use pyo3::{Py, Python};
+
+                Python::initialize();
+                Python::attach(|py| {
+                    let enm = py.get_type::<$name>();
+                    for &value in ALL {
+                        let a = Py::new(py, value).unwrap();
+                        let v = value.to_repr();
+                        let name = format!("{value:?}");
+                        pyo3::py_run!(py, a v enm name, r"
+assert int(a) == v
+assert a == v and v == a
+assert not (a != v)
+assert a == getattr(enm, name)
+assert repr(a) == enm.__name__ + '.' + name
+try:
+    hash(a)
+    raise AssertionError('must not be hashable')
+except TypeError:
+    pass
+");
+                    }
+                });
+            }
+        }
+    };
+}
+
+/// Generate `const fn to_repr()`, `TryFrom<$typ>` and `From<$enum_name>` implementations
+/// for a given `#[repr($typ)]` enum
 macro_rules! enum_impls {
     ($ns:tt, $enum_name:tt, $typ:ty) => {
+        impl $crate::$ns::$enum_name {
+            #[doc = concat!("Returns the `", stringify!($typ), "` wire value of this variant.")]
+            #[must_use]
+            #[allow(clippy::as_conversions)] // the only allowed `as`: a `#[repr($typ)]` enum to its own repr
+            pub const fn to_repr(self) -> $typ {
+                self as $typ
+            }
+        }
+
         impl TryFrom<$typ> for $crate::$ns::$enum_name {
             type Error = &'static str;
             fn try_from(value: $typ) -> Result<Self, Self::Error> {
                 $crate::$ns::$enum_name::from_repr(value)
-                    .ok_or("Failed to convert enum to numeric value!")
+                    .ok_or(concat!("bad ", stringify!($enum_name)))
             }
         }
 
         impl From<$crate::$ns::$enum_name> for $typ {
             fn from(value: $crate::$ns::$enum_name) -> Self {
-                value as Self
+                value.to_repr()
             }
         }
 
+        $crate::utils::enum_impls!(@tests $ns, $enum_name, $typ);
+    };
+
+    (@tests $ns:tt, $enum_name:tt, $typ:ty) => {
         #[cfg(test)]
         mod enum_impls_tests {
             #[test]
@@ -466,6 +732,8 @@ pub(crate) use assert_display_hash;
 #[cfg(any(feature = "uds", feature = "doip"))]
 pub(crate) use bin_proto_word_wrapper_test;
 pub(crate) use bin_proto_wrapper_test;
+#[cfg(any(feature = "uds", feature = "doip"))]
+pub(crate) use compact_enum;
 pub(crate) use enum_byte_wrapper;
 pub(crate) use enum_impls;
 #[cfg(feature = "doip")]

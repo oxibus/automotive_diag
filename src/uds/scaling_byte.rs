@@ -55,16 +55,16 @@ pub struct Scaling {
 
 impl From<Scaling> for u8 {
     fn from(value: Scaling) -> Self {
-        value.typ as Self | value.size
+        value.typ.to_repr() | value.size
     }
 }
 
 impl Scaling {
     pub fn new(typ: ScalingType, size: u8) -> Result<Self, &'static str> {
         if size > 0x0F {
-            return Err("Invalid size, expecting between 0 and 15.");
+            return Err("Scaling size > 15");
         }
-        (typ as u8 | size).try_into()
+        (typ.to_repr() | size).try_into()
     }
 
     /// Try to create [Self] from the raw representation
@@ -83,19 +83,17 @@ impl TryFrom<u8> for Scaling {
         match typ {
             ScalingType::UnsignedNumeric | ScalingType::SignedNumeric => {
                 if !(1..=4).contains(&size) {
-                    return Err("Invalid number of data bytes for a numeric type, expecting between 1 and 4.");
+                    return Err("Number type scaling size not 1..=4");
                 }
             }
             ScalingType::Ascii => {
                 if !(1..=15).contains(&size) {
-                    return Err(
-                        "Invalid number of data bytes for ASCII type, expecting between 1 and 15.",
-                    );
+                    return Err("ASCII scaling size not 1..=15");
                 }
             }
             _ => {
                 if size != 0 {
-                    return Err("No data bytes are expected for this type.");
+                    return Err("Scaling size not 0");
                 }
             }
         }
@@ -151,7 +149,7 @@ mod tests {
     fn test_scaling_new_size_bounds() {
         assert_eq!(
             Scaling::new(UnsignedNumeric, 0x10),
-            Err("Invalid size, expecting between 0 and 15.")
+            Err("Scaling size > 15")
         );
         assert_eq!(u8::from(Scaling::new(Ascii, 0x0F).unwrap()), 0x6F);
         assert!(Scaling::new(UnsignedNumeric, 0x0F).is_err());
