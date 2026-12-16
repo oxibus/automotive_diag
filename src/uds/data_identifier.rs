@@ -213,11 +213,13 @@ did_range!(
 /// assert_eq!(DataIdentifierWord::from(0x1234), DataIdentifierWord::VehicleManufacturerSpecific(did));
 /// assert!(VehicleManufacturerSpecificDid::new(0xF190).is_none());
 /// ```
+///
+/// Not `#[non_exhaustive]`: every value already has a variant, so a new standard range would
+/// reclassify values and ship in a breaking release anyway.
 #[derive(Copy, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(from = "u16", into = "u16"))]
-#[non_exhaustive]
 pub enum DataIdentifierWord {
     /// An individually standardized data identifier
     Standard(DataIdentifier),

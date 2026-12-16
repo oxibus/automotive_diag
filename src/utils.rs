@@ -790,9 +790,11 @@ macro_rules! range_enum {
         /// Every value maps to exactly one variant, and converts back to the same value.
         /// Values are ordered by their numeric value. With `serde`, it is (de)serialized as that
         /// raw number, not as a variant name.
+        ///
+        /// Not `#[non_exhaustive]`: every value already has a variant, so a new standard range would
+        /// reclassify values and ship in a breaking release anyway.
         #[derive(Copy, Clone, PartialEq, Eq)]
         #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-        #[non_exhaustive]
         pub enum $name {
             $(#[$std_meta])*
             Standard($std),

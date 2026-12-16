@@ -90,8 +90,10 @@ range_type!(
 /// assert!(matches!(DtcGroup::from_be_bytes([0x12, 0x34, 0x56]), DtcGroup::VehicleManufacturerSpecific(_)));
 /// assert_eq!(DtcGroup::new(0x0100_0000), None);
 /// ```
+///
+/// Not `#[non_exhaustive]`: every value already has a variant, so a new standard range would
+/// reclassify values and ship in a breaking release anyway.
 #[derive(Copy, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum DtcGroup {
     /// Reserved by ISO/SAE: `0x00_0000..=0x00_00FF`
     IsoSaeReserved(IsoSaeReservedDtcGroup),
