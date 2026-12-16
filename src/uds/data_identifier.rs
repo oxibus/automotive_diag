@@ -19,17 +19,7 @@ compact_enum! {
     /// Only the individually defined identifiers of ISO 14229-1:2020 Annex C.1 are listed as variants.
     /// Use [`DataIdentifierWord`] to represent any 16-bit identifier, including the ones that belong
     /// to one of the ranges defined by the standard.
-    #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-    #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]
-    #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitDecode))]
-    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-    #[cfg_attr(feature = "display", derive(displaydoc::Display))]
-    #[cfg_attr(feature = "display", ignore_extra_doc_attributes)]
-    #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
-    #[cfg_attr(feature = "pyo3", pyo3::pyclass(from_py_object))]
-    #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-    #[non_exhaustive]
-    pub enum DataIdentifier: u16 {
+    pub struct DataIdentifier: u16 {
         /// Boot Software Identification
         BootSoftwareIdentification = 0xF180,
 

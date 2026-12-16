@@ -189,18 +189,15 @@ mod tests {
     #[test]
     fn test_values() {
         use ResponseOnEventType as T;
-        assert_eq!(u8::from(T::StopResponseOnEvent), 0x00);
-        assert_eq!(u8::from(T::OnDtcStatusChange), 0x01);
-        assert_eq!(u8::from(T::OnChangeOfDataIdentifier), 0x03);
-        assert_eq!(u8::from(T::ReportActivatedEvents), 0x04);
-        assert_eq!(u8::from(T::StartResponseOnEvent), 0x05);
-        assert_eq!(u8::from(T::ClearResponseOnEvent), 0x06);
-        assert_eq!(u8::from(T::OnComparisonOfValues), 0x07);
-        assert_eq!(u8::from(T::ReportMostRecentDtcOnStatusChange), 0x08);
-        assert_eq!(
-            u8::from(T::ReportDtcRecordInformationOnDtcStatusChange),
-            0x09
-        );
+        assert_eq!(T::StopResponseOnEvent as u8, 0x00);
+        assert_eq!(T::OnDtcStatusChange as u8, 0x01);
+        assert_eq!(T::OnChangeOfDataIdentifier as u8, 0x03);
+        assert_eq!(T::ReportActivatedEvents as u8, 0x04);
+        assert_eq!(T::StartResponseOnEvent as u8, 0x05);
+        assert_eq!(T::ClearResponseOnEvent as u8, 0x06);
+        assert_eq!(T::OnComparisonOfValues as u8, 0x07);
+        assert_eq!(T::ReportMostRecentDtcOnStatusChange as u8, 0x08);
+        assert_eq!(T::ReportDtcRecordInformationOnDtcStatusChange as u8, 0x09);
         assert!(T::try_from(0x02u8).is_err());
         assert!(T::try_from(0x0Au8).is_err());
         assert_eq!(
@@ -322,7 +319,7 @@ mod tests {
         ] {
             let s = ResponseOnEventSubFunction::from(v);
             assert_eq!(s, sub(ResponseOnEventTypeByte::Standard(v), false, false));
-            assert_eq!(u8::from(s), u8::from(v));
+            assert_eq!(u8::from(s), v as u8);
         }
     }
 

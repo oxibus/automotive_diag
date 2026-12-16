@@ -100,32 +100,32 @@ mod tests {
     #[test]
     fn new_variant_values() {
         assert_eq!(
-            u8::from(DtcSubFunction::ReportDtcExtendedDataRecordByRecordNumber),
+            DtcSubFunction::ReportDtcExtendedDataRecordByRecordNumber as u8,
             0x16
         );
         assert_eq!(
-            u8::from(DtcSubFunction::ReportUserDefMemoryDtcByStatusMask),
+            DtcSubFunction::ReportUserDefMemoryDtcByStatusMask as u8,
             0x17
         );
         assert_eq!(
-            u8::from(DtcSubFunction::ReportUserDefMemoryDtcSnapshotRecordByDtcNumber),
+            DtcSubFunction::ReportUserDefMemoryDtcSnapshotRecordByDtcNumber as u8,
             0x18
         );
         assert_eq!(
-            u8::from(DtcSubFunction::ReportUserDefMemoryDtcExtendedDataRecordByDtcNumber),
+            DtcSubFunction::ReportUserDefMemoryDtcExtendedDataRecordByDtcNumber as u8,
             0x19
         );
         assert_eq!(
-            u8::from(DtcSubFunction::ReportDtcExtendedDataRecordIdentification),
+            DtcSubFunction::ReportDtcExtendedDataRecordIdentification as u8,
             0x1A
         );
-        assert_eq!(u8::from(DtcSubFunction::ReportWwhObdDtcByMaskRecord), 0x42);
+        assert_eq!(DtcSubFunction::ReportWwhObdDtcByMaskRecord as u8, 0x42);
         assert_eq!(
-            u8::from(DtcSubFunction::ReportWwhObdDtcWithPermanentStatus),
+            DtcSubFunction::ReportWwhObdDtcWithPermanentStatus as u8,
             0x55
         );
         assert_eq!(
-            u8::from(DtcSubFunction::ReportDtcInformationByDtcReadinessGroupIdentifier),
+            DtcSubFunction::ReportDtcInformationByDtcReadinessGroupIdentifier as u8,
             0x56
         );
     }

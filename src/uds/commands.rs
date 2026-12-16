@@ -122,7 +122,7 @@ impl UdsCommand {
     /// ISO 14229-1:2020 8.4.
     #[must_use]
     pub const fn positive_response_sid(self) -> u8 {
-        self.to_repr() | POSITIVE_RESPONSE_SID_OFFSET
+        self as u8 | POSITIVE_RESPONSE_SID_OFFSET
     }
 
     /// The request service whose positive response service identifier is `sid`, i.e. the reverse
@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn test_access_timing_parameter() {
-        assert_eq!(u8::from(UdsCommand::AccessTimingParameter), 0x83);
+        assert_eq!(UdsCommand::AccessTimingParameter as u8, 0x83);
         assert_eq!(
             UdsCommandByte::from(0x83),
             UdsCommandByte::Standard(UdsCommand::AccessTimingParameter)
@@ -289,7 +289,7 @@ mod tests {
         use strum::IntoEnumIterator as _;
 
         for cmd in UdsCommand::iter() {
-            assert_eq!(cmd.positive_response_sid(), u8::from(cmd) + 0x40, "{cmd:?}");
+            assert_eq!(cmd.positive_response_sid(), cmd as u8 + 0x40, "{cmd:?}");
         }
     }
 
@@ -339,7 +339,7 @@ mod tests {
         let mut count = 0;
         for cmd in UdsCommand::iter() {
             let expected = matches!(
-                u8::from(cmd),
+                cmd as u8,
                 0x10 | 0x11
                     | 0x19
                     | 0x27

@@ -205,49 +205,49 @@ mod tests {
 
     #[test]
     fn new_variant_values() {
-        assert_eq!(u8::from(UdsError::AuthenticationRequired), 0x34);
-        assert_eq!(u8::from(UdsError::SecureDataTransmissionRequired), 0x38);
-        assert_eq!(u8::from(UdsError::SecureDataTransmissionNotAllowed), 0x39);
-        assert_eq!(u8::from(UdsError::SecureDataVerificationFailed), 0x3A);
+        assert_eq!(UdsError::AuthenticationRequired as u8, 0x34);
+        assert_eq!(UdsError::SecureDataTransmissionRequired as u8, 0x38);
+        assert_eq!(UdsError::SecureDataTransmissionNotAllowed as u8, 0x39);
+        assert_eq!(UdsError::SecureDataVerificationFailed as u8, 0x3A);
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidTimePeriod),
+            UdsError::CertificateVerificationFailedInvalidTimePeriod as u8,
             0x50
         );
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidSignature),
+            UdsError::CertificateVerificationFailedInvalidSignature as u8,
             0x51
         );
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidChainOfTrust),
+            UdsError::CertificateVerificationFailedInvalidChainOfTrust as u8,
             0x52
         );
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidType),
+            UdsError::CertificateVerificationFailedInvalidType as u8,
             0x53
         );
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidFormat),
+            UdsError::CertificateVerificationFailedInvalidFormat as u8,
             0x54
         );
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidContent),
+            UdsError::CertificateVerificationFailedInvalidContent as u8,
             0x55
         );
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidScope),
+            UdsError::CertificateVerificationFailedInvalidScope as u8,
             0x56
         );
         assert_eq!(
-            u8::from(UdsError::CertificateVerificationFailedInvalidCertificate),
+            UdsError::CertificateVerificationFailedInvalidCertificate as u8,
             0x57
         );
-        assert_eq!(u8::from(UdsError::OwnershipVerificationFailed), 0x58);
-        assert_eq!(u8::from(UdsError::ChallengeCalculationFailed), 0x59);
-        assert_eq!(u8::from(UdsError::SettingAccessRightsFailed), 0x5A);
-        assert_eq!(u8::from(UdsError::SessionKeyCreationDerivationFailed), 0x5B);
-        assert_eq!(u8::from(UdsError::ConfigurationDataUsageFailed), 0x5C);
-        assert_eq!(u8::from(UdsError::DeAuthenticationFailed), 0x5D);
-        assert_eq!(u8::from(UdsError::ResourceTemporarilyNotAvailable), 0x94);
+        assert_eq!(UdsError::OwnershipVerificationFailed as u8, 0x58);
+        assert_eq!(UdsError::ChallengeCalculationFailed as u8, 0x59);
+        assert_eq!(UdsError::SettingAccessRightsFailed as u8, 0x5A);
+        assert_eq!(UdsError::SessionKeyCreationDerivationFailed as u8, 0x5B);
+        assert_eq!(UdsError::ConfigurationDataUsageFailed as u8, 0x5C);
+        assert_eq!(UdsError::DeAuthenticationFailed as u8, 0x5D);
+        assert_eq!(UdsError::ResourceTemporarilyNotAvailable as u8, 0x94);
     }
 
     #[test]

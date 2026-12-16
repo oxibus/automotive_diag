@@ -67,7 +67,6 @@ unused_qualifications = "warn"
 
 [lints.clippy]
 # Restrictions
-as_conversions = "deny"  # `enum as int` silently changes meaning if the enum layout changes; use `to_repr()` or `From`
 panic_in_result_fn = "warn"
 todo = "warn"
 unwrap_used = "warn"

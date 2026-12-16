@@ -83,12 +83,12 @@ impl TryFrom<u8> for Scaling {
         match typ {
             ScalingType::UnsignedNumeric | ScalingType::SignedNumeric => {
                 if !(1..=4).contains(&size) {
-                    return Err("Scaling size not 1..=4");
+                    return Err("Number type scaling size not 1..=4");
                 }
             }
             ScalingType::Ascii => {
                 if !(1..=15).contains(&size) {
-                    return Err("Scaling size not 1..=15");
+                    return Err("ASCII scaling size not 1..=15");
                 }
             }
             _ => {

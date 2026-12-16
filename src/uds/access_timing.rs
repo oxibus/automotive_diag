@@ -40,10 +40,10 @@ mod tests {
     #[test]
     fn test_values() {
         use TimingParameterAccessType as T;
-        assert_eq!(u8::from(T::ReadExtendedTimingParameterSet), 0x01);
-        assert_eq!(u8::from(T::SetTimingParametersToDefaultValues), 0x02);
-        assert_eq!(u8::from(T::ReadCurrentlyActiveTimingParameters), 0x03);
-        assert_eq!(u8::from(T::SetTimingParametersToGivenValues), 0x04);
+        assert_eq!(T::ReadExtendedTimingParameterSet as u8, 0x01);
+        assert_eq!(T::SetTimingParametersToDefaultValues as u8, 0x02);
+        assert_eq!(T::ReadCurrentlyActiveTimingParameters as u8, 0x03);
+        assert_eq!(T::SetTimingParametersToGivenValues as u8, 0x04);
         assert_eq!(
             T::try_from(0x03u8),
             Ok(T::ReadCurrentlyActiveTimingParameters)

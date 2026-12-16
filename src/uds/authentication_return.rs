@@ -60,24 +60,24 @@ mod tests {
     #[test]
     fn test_values() {
         use AuthenticationReturnParameter as T;
-        assert_eq!(u8::from(T::RequestAccepted), 0x00);
-        assert_eq!(u8::from(T::GeneralReject), 0x01);
-        assert_eq!(u8::from(T::AuthenticationConfigurationApce), 0x02);
+        assert_eq!(T::RequestAccepted as u8, 0x00);
+        assert_eq!(T::GeneralReject as u8, 0x01);
+        assert_eq!(T::AuthenticationConfigurationApce as u8, 0x02);
         assert_eq!(
-            u8::from(T::AuthenticationConfigurationAcrWithAsymmetricCryptography),
+            T::AuthenticationConfigurationAcrWithAsymmetricCryptography as u8,
             0x03
         );
         assert_eq!(
-            u8::from(T::AuthenticationConfigurationAcrWithSymmetricCryptography),
+            T::AuthenticationConfigurationAcrWithSymmetricCryptography as u8,
             0x04
         );
-        assert_eq!(u8::from(T::DeAuthenticationSuccessful), 0x10);
+        assert_eq!(T::DeAuthenticationSuccessful as u8, 0x10);
         assert_eq!(
-            u8::from(T::CertificateVerifiedOwnershipVerificationNecessary),
+            T::CertificateVerifiedOwnershipVerificationNecessary as u8,
             0x11
         );
-        assert_eq!(u8::from(T::OwnershipVerifiedAuthenticationComplete), 0x12);
-        assert_eq!(u8::from(T::CertificateVerified), 0x13);
+        assert_eq!(T::OwnershipVerifiedAuthenticationComplete as u8, 0x12);
+        assert_eq!(T::CertificateVerified as u8, 0x13);
         for v in [0x05u8, 0x14, 0xA0, 0xD0, 0xFF] {
             assert!(T::try_from(v).is_err());
         }
