@@ -1,10 +1,5 @@
 enum_wrapper!(uds, EventWindowTime, EventWindowTimeByte);
-python_test!(
-    uds,
-    EventWindowTime,
-    InfiniteTimeToResponse,
-    ShortEventWindowTime
-);
+python_test!(uds, EventWindowTime, InfiniteTimeToResponse, Short);
 
 /// [`UdsCommand::ResponseOnEvent`](crate::uds2020::UdsCommand::ResponseOnEvent) `eventWindowTime` values.
 ///
@@ -24,18 +19,18 @@ pub enum EventWindowTime {
     /// The event window stays open until it is stopped explicitly: `infiniteTimeToResponse`
     InfiniteTimeToResponse = 0x02,
     /// Short event window (duration is vehicle manufacturer specific): `shortEventWindowTime`
-    ShortEventWindowTime = 0x03,
+    Short = 0x03,
     /// Medium event window (duration is vehicle manufacturer specific): `mediumEventWindowTime`
-    MediumEventWindowTime = 0x04,
+    Medium = 0x04,
     /// Long event window (duration is vehicle manufacturer specific): `longEventWindowTime`
-    LongEventWindowTime = 0x05,
+    Long = 0x05,
     /// The event window lasts until the end of the power cycle: `powerWindowTime`
     PowerWindowTime = 0x06,
     /// The event window lasts until the end of the ignition cycle: `ignitionWindowTime`
     IgnitionWindowTime = 0x07,
     /// The event window is controlled by a vehicle manufacturer specific trigger:
     /// `manufacturerTriggerEventWindowTime`
-    ManufacturerTriggerEventWindowTime = 0x08,
+    ManufacturerTrigger = 0x08,
 }
 
 #[cfg(test)]
@@ -52,9 +47,6 @@ mod tests {
             );
         }
         assert_eq!(EventWindowTime::InfiniteTimeToResponse as u8, 0x02);
-        assert_eq!(
-            EventWindowTime::ManufacturerTriggerEventWindowTime as u8,
-            0x08
-        );
+        assert_eq!(EventWindowTime::ManufacturerTrigger as u8, 0x08);
     }
 }

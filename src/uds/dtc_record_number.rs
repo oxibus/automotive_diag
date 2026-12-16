@@ -44,7 +44,7 @@ mod snapshot {
         /// Any `DTCSnapshotRecordNumber` or `DTCStoredDataRecordNumber` byte (ISO 14229-1:2020 11.3.5
         /// and 11.3.6; both share the same layout).
         ///
-        /// For the user defined DTC memory, see [`UserDefDtcSnapshotRecordNumberByte`].
+        /// For the user defined DTC memory, see [`UserDefDtcSnapshotRecordNumberByte`](crate::uds::UserDefDtcSnapshotRecordNumberByte).
         pub enum DtcRecordNumberByte(u8) {
             /// A value defined by [`DtcRecordNumber`]
             Standard(DtcRecordNumber),
@@ -100,7 +100,7 @@ mod ext_data {
 
     range_enum! {
         /// Any `DTCExtDataRecordNumber` byte (ISO 14229-1:2020 11.3.7, `DTCExtDataRecordNumber`
-        /// definition). For the user defined DTC memory, see [`UserDefDtcExtDataRecordNumberByte`].
+        /// definition). For the user defined DTC memory, see [`UserDefDtcExtDataRecordNumberByte`](crate::uds::UserDefDtcExtDataRecordNumberByte).
         pub enum DtcExtDataRecordNumberByte(u8) {
             /// A value defined by [`DtcExtDataRecordNumber`]
             Standard(DtcExtDataRecordNumber),
@@ -154,6 +154,9 @@ mod tests {
     #[test]
     fn ranges() {
         use DtcExtDataRecordNumberByte as E;
+        use DtcRecordNumberByte as R;
+        use UserDefDtcExtDataRecordNumberByte as U;
+        use UserDefDtcSnapshotRecordNumberByte as S;
         assert!(matches!(E::from(0x00), E::IsoSaeReserved(_)));
         assert!(matches!(E::from(0x01), E::VehicleManufacturerSpecific(_)));
         assert!(matches!(E::from(0x8F), E::VehicleManufacturerSpecific(_)));
@@ -172,18 +175,15 @@ mod tests {
             E::Standard(DtcExtDataRecordNumber::AllRecords)
         );
 
-        use DtcRecordNumberByte as R;
         assert!(matches!(R::from(0x00), R::Legislative(_)));
         assert!(matches!(R::from(0x01), R::VehicleManufacturerSpecific(_)));
         assert!(matches!(R::from(0xFE), R::VehicleManufacturerSpecific(_)));
         assert_eq!(R::from(0xFF), R::Standard(DtcRecordNumber::AllRecords));
 
-        use UserDefDtcSnapshotRecordNumberByte as S;
         assert!(matches!(S::from(0x00), S::VehicleManufacturerSpecific(_)));
         assert!(matches!(S::from(0xFE), S::VehicleManufacturerSpecific(_)));
         assert!(matches!(S::from(0xFF), S::Standard(_)));
 
-        use UserDefDtcExtDataRecordNumberByte as U;
         assert!(matches!(U::from(0x00), U::IsoSaeReserved(_)));
         assert!(matches!(U::from(0x01), U::VehicleManufacturerSpecific(_)));
         assert!(matches!(U::from(0xFE), U::VehicleManufacturerSpecific(_)));
