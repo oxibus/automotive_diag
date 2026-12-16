@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/oxibus/automotive_diag/compare/v0.2.1...v0.3.0) - 2026-12-16
+
+### Added
+
+- [**breaking**] make values with standard ranges into range enums ([#112](https://github.com/oxibus/automotive_diag/pull/112))
+- *(uds)* derive defmt::Format for ScalingExtension ([#114](https://github.com/oxibus/automotive_diag/pull/114))
+- [**breaking**] store u16 DataIdentifier and PayloadType enums in a single byte ([#115](https://github.com/oxibus/automotive_diag/pull/115))
+
+### Other
+
+- Restructure README intro and usage for readability ([#118](https://github.com/oxibus/automotive_diag/pull/118))
+- *(uds)* expand ResponseOnEventType variant docs ([#117](https://github.com/oxibus/automotive_diag/pull/117))
+
 ## [0.2.1](https://github.com/oxibus/automotive_diag/compare/v0.2.0...v0.2.1) - 2026-12-15
 
 ### Added
