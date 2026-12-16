@@ -1,6 +1,5 @@
 #[cfg(doc)]
 use crate::uds::SecurityOperation;
-use crate::utils::{bin_proto_wrapper_test, enum_impls, python_test, range_enum};
 
 enum_impls!(uds, UdsError, u8);
 bin_proto_wrapper_test!(uds, UdsError, UdsErrorByte);

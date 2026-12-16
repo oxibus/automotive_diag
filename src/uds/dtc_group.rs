@@ -1,10 +1,6 @@
 use core::cmp::Ordering;
 use core::fmt;
 
-use crate::utils::{
-    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum, range_type,
-};
-
 enum_impls!(uds, FunctionalGroupIdentifier, u8);
 assert_display_hash!(FunctionalGroupIdentifier, @"11244748499597618912");
 bin_proto_wrapper_test!(

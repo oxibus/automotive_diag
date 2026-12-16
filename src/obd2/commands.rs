@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(obd2, Obd2Command, Obd2CommandByte, display = @"200205385734257990");
 python_test!(obd2, Obd2Command, Service01, Service02);
 

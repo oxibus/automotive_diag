@@ -1,8 +1,3 @@
-use crate::utils::{
-    assert_display_hash, bin_proto_word_wrapper_test, compact_enum, enum_impls, python_test,
-    range_enum,
-};
-
 enum_impls!(@tests doip, PayloadType, u16);
 bin_proto_word_wrapper_test!(doip, PayloadType, PayloadTypeWord);
 assert_display_hash!(PayloadType, @"5886519332798079216");
@@ -26,7 +21,7 @@ compact_enum! {
     ///
     /// `PayloadType` values map to the `u16` representing the bytes it makes up
     /// within the `DoIP` packet.
-    pub struct PayloadType: u16 {
+    pub struct PayloadType(u16) {
         /// Generic Negative Acknowledge
         GenericNack = 0x0000,
 

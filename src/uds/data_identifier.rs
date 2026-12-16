@@ -3,11 +3,6 @@
 use core::cmp::Ordering;
 use core::fmt;
 
-use crate::utils::{
-    assert_display_hash, bin_proto_word_wrapper_test, compact_enum, enum_impls, python_test,
-    range_type,
-};
-
 enum_impls!(@tests uds, DataIdentifier, u16);
 assert_display_hash!(DataIdentifier, @"2364865490780342878");
 bin_proto_word_wrapper_test!(uds, DataIdentifier, DataIdentifierWord);
@@ -20,7 +15,7 @@ compact_enum! {
     /// Only the individually defined identifiers of ISO 14229-1:2020 Annex C.1 are listed as variants.
     /// Use [`DataIdentifierWord`] to represent any 16-bit identifier, including the ones that belong
     /// to one of the ranges defined by the standard.
-    pub struct DataIdentifier: u16 {
+    pub struct DataIdentifier(u16) {
         /// Boot Software Identification
         BootSoftwareIdentification = 0xF180,
 

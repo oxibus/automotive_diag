@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(obd2, FuelSystemStatus, FuelSystemStatusByte, display = @"14417397174224904691");
 python_test!(obd2, FuelSystemStatus, Off, ClosedLoopO2Feedback);
 

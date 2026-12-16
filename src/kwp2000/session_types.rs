@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(kwp2000, KwpSessionType, KwpSessionTypeByte);
 python_test!(kwp2000, KwpSessionType, Normal, ExtendedDiagnostics);
 

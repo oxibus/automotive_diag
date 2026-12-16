@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(obd2, FuelTypeCoding, FuelTypeCodingByte, display = @"8724297537048401983");
 python_test!(obd2, FuelTypeCoding, NotAvailable, Gasoline);
 

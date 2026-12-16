@@ -12,7 +12,7 @@ pub enum CommunicationType {
     All,
 }
 
-crate::utils::range_type!(
+range_type!(
     /// Custom subnet number
     CustomSubnet(u8): 0x01..=0x0E
 );

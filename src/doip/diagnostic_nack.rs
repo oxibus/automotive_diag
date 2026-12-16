@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(doip, DiagnosticNackCode, DiagnosticNackCodeByte, display = @"10387153187284031830");
 python_test!(
     doip,

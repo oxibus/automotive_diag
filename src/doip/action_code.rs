@@ -1,7 +1,3 @@
-use crate::utils::{
-    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum,
-};
-
 enum_impls!(doip, ActionCode, u8);
 assert_display_hash!(ActionCode, @"11975332154751864497");
 bin_proto_wrapper_test!(doip, ActionCode, ActionCodeByte);

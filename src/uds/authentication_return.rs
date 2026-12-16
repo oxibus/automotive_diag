@@ -1,7 +1,3 @@
-use crate::utils::{
-    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum,
-};
-
 enum_impls!(uds, AuthenticationReturnParameter, u8);
 assert_display_hash!(AuthenticationReturnParameter, @"1104119698950816746");
 bin_proto_wrapper_test!(

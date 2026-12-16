@@ -1,5 +1,3 @@
-use crate::utils::{bin_proto_wrapper_test, enum_impls, python_test, range_enum};
-
 enum_impls!(uds, ResetType, u8);
 bin_proto_wrapper_test!(uds, ResetType, ResetTypeByte);
 

@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(obd2, Service09Pid, Service09PidByte, display = @"7936397335745330157");
 python_test!(obd2, Service09Pid, VinMsgCount, Vin);
 

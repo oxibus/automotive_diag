@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(doip, NodeType, NodeTypeByte, display = @"13625208806899800470");
 python_test!(doip, NodeType, DoIpGateway, DoIpNode);
 

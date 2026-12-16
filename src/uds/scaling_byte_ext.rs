@@ -1,5 +1,3 @@
-use crate::utils::{enum_wrapper, python_test};
-
 enum_wrapper!(uds, ScalingExtension, ScalingExtensionByte);
 python_test!(uds, ScalingExtension, NoUnit, Meter);
 

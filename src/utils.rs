@@ -75,13 +75,13 @@ where
 /// For a byte enum, generate `TryFrom<u8> -> $enum_name`, `From<$enum_name> -> u8`, and `ByteWrapper` alias with conversions
 macro_rules! enum_wrapper {
     ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
-        $crate::utils::enum_impls!($ns, $enum_name, u8);
-        $crate::utils::enum_byte_wrapper!($ns, $enum_name, $enum_wrapper);
-        $crate::utils::bin_proto_wrapper_test!($ns, $enum_name, $enum_wrapper);
+        enum_impls!($ns, $enum_name, u8);
+        enum_byte_wrapper!($ns, $enum_name, $enum_wrapper);
+        bin_proto_wrapper_test!($ns, $enum_name, $enum_wrapper);
     };
     ($ns:tt, $enum_name:tt, $enum_wrapper:tt, display = $($arg:tt)*) => {
-        $crate::utils::enum_wrapper!($ns, $enum_name, $enum_wrapper);
-        $crate::utils::assert_display_hash!($enum_name, $($arg)*);
+        enum_wrapper!($ns, $enum_name, $enum_wrapper);
+        assert_display_hash!($enum_name, $($arg)*);
     };
 }
 
@@ -97,7 +97,7 @@ macro_rules! enum_wrapper {
 /// ```text
 /// compact_enum! {
 ///     /// Docs of the public type
-///     pub struct DataIdentifier: u16 {
+///     pub struct DataIdentifier(u16) {
 ///         /// Docs of the variant (also used by `Display`)
 ///         Vin = 0xF190,
 ///     }
@@ -115,7 +115,7 @@ macro_rules! enum_wrapper {
 macro_rules! compact_enum {
     (
         $(#[$meta:meta])*
-        $vis:vis struct $name:ident: $repr:ty {
+        $vis:vis struct $name:ident($repr:ty) {
             $( $(#[$var_meta:meta])* $variant:ident = $value:literal, )+
         }
     ) => {
@@ -364,7 +364,7 @@ macro_rules! enum_impls {
             }
         }
 
-        $crate::utils::enum_impls!(@tests $ns, $enum_name, $typ);
+        enum_impls!(@tests $ns, $enum_name, $typ);
     };
 
     (@tests $ns:tt, $enum_name:tt, $typ:ty) => {
@@ -441,7 +441,7 @@ macro_rules! enum_byte_wrapper {
 /// Generates a python wrapper test
 macro_rules! python_test {
     ($ns:ident, $enum_name:ident, $val1:ident) => {
-        $crate::utils::python_test!($ns, $enum_name, $val1, $val1 =>
+        python_test!($ns, $enum_name, $val1, $val1 =>
             format!(r"
 assert a == enm.{}
 assert a == b
@@ -451,7 +451,7 @@ assert repr(a) == repr(b)
     };
 
     ($ns:ident, $enum_name:ident, $val1:ident, $val2:ident) => {
-        $crate::utils::python_test!($ns, $enum_name, $val1, $val2 =>
+        python_test!($ns, $enum_name, $val1, $val2 =>
             format!(r"
 assert a == enm.{}
 assert b == enm.{}
@@ -649,7 +649,7 @@ impl DefmtHex for u32 {
 #[cfg(any(feature = "uds", feature = "doip"))]
 macro_rules! range_type {
     ($(#[$meta:meta])* $name:ident($typ:ty): $range:pat) => {
-        $crate::utils::range_type!(@impl $(#[$meta])* $name($typ));
+        range_type!(@impl $(#[$meta])* $name($typ));
 
         impl $name {
             #[doc = concat!("Returns `Some` if `value` is in `", stringify!($range), "`, or `None` otherwise.")]
@@ -750,7 +750,7 @@ macro_rules! range_enum {
         }
     ) => {
         $(
-            $crate::utils::range_type!(
+            range_type!(
                 #[doc = concat!("A value of the [`", stringify!($name), "::", stringify!($variant), "`] range.")]
                 $var_ty($typ): $range
             );
@@ -762,7 +762,7 @@ macro_rules! range_enum {
             }
         )*
 
-        $crate::utils::range_type!(@impl
+        range_type!(@impl
             #[doc = concat!("A value of the [`", stringify!($name), "::", stringify!($else_variant), "`] range: ")]
             #[doc = concat!("any value that is neither a [`", stringify!($std), "`] nor in one of the other ranges.")]
             $else_ty($typ)
@@ -1039,21 +1039,6 @@ macro_rules! range_enum {
         }
     };
 }
-
-pub(crate) use assert_display_hash;
-#[cfg(any(feature = "uds", feature = "doip"))]
-pub(crate) use bin_proto_word_wrapper_test;
-pub(crate) use bin_proto_wrapper_test;
-#[cfg(any(feature = "uds", feature = "doip"))]
-pub(crate) use compact_enum;
-pub(crate) use enum_byte_wrapper;
-pub(crate) use enum_impls;
-pub(crate) use enum_wrapper;
-pub(crate) use python_test;
-#[cfg(any(feature = "uds", feature = "doip"))]
-pub(crate) use range_enum;
-#[cfg(any(feature = "uds", feature = "doip"))]
-pub(crate) use range_type;
 
 #[cfg(all(test, feature = "std"))]
 mod tests {

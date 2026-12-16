@@ -1,7 +1,3 @@
-use crate::utils::{
-    assert_display_hash, bin_proto_wrapper_test, enum_impls, python_test, range_enum,
-};
-
 enum_impls!(doip, ActivationType, u8);
 assert_display_hash!(ActivationType, @"14425352116563829080");
 bin_proto_wrapper_test!(doip, ActivationType, ActivationTypeByte);
