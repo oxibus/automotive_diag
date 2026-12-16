@@ -48,11 +48,11 @@ mod tests {
     #[test]
     fn test_values() {
         use DtcFormatIdentifier as T;
-        assert_eq!(T::SaeJ2012DaFormat00 as u8, 0x00);
-        assert_eq!(T::Iso14229Format as u8, 0x01);
-        assert_eq!(T::SaeJ1939Format as u8, 0x02);
-        assert_eq!(T::Iso11992Format as u8, 0x03);
-        assert_eq!(T::SaeJ2012DaFormat04 as u8, 0x04);
+        assert_eq!(u8::from(T::SaeJ2012DaFormat00), 0x00);
+        assert_eq!(u8::from(T::Iso14229Format), 0x01);
+        assert_eq!(u8::from(T::SaeJ1939Format), 0x02);
+        assert_eq!(u8::from(T::Iso11992Format), 0x03);
+        assert_eq!(u8::from(T::SaeJ2012DaFormat04), 0x04);
         assert_eq!(T::try_from(0x02u8), Ok(T::SaeJ1939Format));
         assert!(T::try_from(0x05u8).is_err());
         assert!(T::try_from(0xFFu8).is_err());

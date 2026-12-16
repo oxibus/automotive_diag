@@ -215,7 +215,7 @@ macro_rules! compact_enum {
         impl TryFrom<$repr> for $name {
             type Error = &'static str;
             fn try_from(value: $repr) -> Result<Self, Self::Error> {
-                Self::from_repr(value).ok_or("Failed to convert enum to numeric value!")
+                Self::from_repr(value).ok_or(concat!("bad ", stringify!($name)))
             }
         }
 
@@ -282,7 +282,7 @@ macro_rules! compact_enum {
 
                 for value in [$( $name::$variant ),+] {
                     let mut buf = [0; size_of::<$repr>()];
-                    assert_eq!(size_of::<$repr>() as u64, value.encode_bytes_buf::<BigEndian>(&mut buf).unwrap());
+                    assert_eq!(Ok(buf.len()), usize::try_from(value.encode_bytes_buf::<BigEndian>(&mut buf).unwrap()));
                     assert_eq!(value.to_repr().to_be_bytes(), buf, "{value:?}");
                     assert_eq!(value, $name::decode_all_bytes::<BigEndian>(&buf).unwrap());
                 }
@@ -302,6 +302,7 @@ macro_rules! compact_enum {
                     for value in [$( $name::$variant ),+] {
                         let a = Py::new(py, value).unwrap();
                         let v = value.to_repr();
+                        #[allow(clippy::as_conversions)] // deliberately the variant index, to check it is not used
                         let index = value as $repr;
                         pyo3::py_run!(py, a v index, r"
 assert int(a) == v
@@ -321,20 +322,30 @@ except TypeError:
     };
 }
 
-/// Generate `TryFrom<$typ>` and `From<$enum_name>` implementations for a given enum with its type
+/// Generate `const fn to_repr()`, `TryFrom<$typ>` and `From<$enum_name>` implementations
+/// for a given `#[repr($typ)]` enum
 macro_rules! enum_impls {
     ($ns:tt, $enum_name:tt, $typ:ty) => {
+        impl $crate::$ns::$enum_name {
+            #[doc = concat!("Returns the `", stringify!($typ), "` wire value of this variant.")]
+            #[must_use]
+            #[allow(clippy::as_conversions)] // the only allowed `as`: a `#[repr($typ)]` enum to its own repr
+            pub const fn to_repr(self) -> $typ {
+                self as $typ
+            }
+        }
+
         impl TryFrom<$typ> for $crate::$ns::$enum_name {
             type Error = &'static str;
             fn try_from(value: $typ) -> Result<Self, Self::Error> {
                 $crate::$ns::$enum_name::from_repr(value)
-                    .ok_or("Failed to convert enum to numeric value!")
+                    .ok_or(concat!("bad ", stringify!($enum_name)))
             }
         }
 
         impl From<$crate::$ns::$enum_name> for $typ {
             fn from(value: $crate::$ns::$enum_name) -> Self {
-                value as Self
+                value.to_repr()
             }
         }
 

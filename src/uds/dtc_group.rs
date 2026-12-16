@@ -25,18 +25,18 @@ pub const DTC_GROUP_FUNCTIONAL_PREFIX: u32 = 0xFF_FF00;
 
 /// `groupOfDTC` value selecting the emissions-system-related DTCs
 /// ([`FunctionalGroupIdentifier::Emissions`]).
-pub const DTC_GROUP_EMISSIONS_SYSTEM: u32 =
-    DTC_GROUP_FUNCTIONAL_PREFIX | FunctionalGroupIdentifier::Emissions as u32;
+pub const DTC_GROUP_EMISSIONS_SYSTEM: u32 = DTC_GROUP_FUNCTIONAL_PREFIX
+    | u32::from_be_bytes([0, 0, 0, FunctionalGroupIdentifier::Emissions.to_repr()]);
 
 /// `groupOfDTC` value selecting the safety-system-related DTCs
 /// ([`FunctionalGroupIdentifier::Safety`]).
-pub const DTC_GROUP_SAFETY_SYSTEM: u32 =
-    DTC_GROUP_FUNCTIONAL_PREFIX | FunctionalGroupIdentifier::Safety as u32;
+pub const DTC_GROUP_SAFETY_SYSTEM: u32 = DTC_GROUP_FUNCTIONAL_PREFIX
+    | u32::from_be_bytes([0, 0, 0, FunctionalGroupIdentifier::Safety.to_repr()]);
 
 /// `groupOfDTC` value selecting the VOBD-system-related DTCs
 /// ([`FunctionalGroupIdentifier::Vobd`]).
-pub const DTC_GROUP_VOBD_SYSTEM: u32 =
-    DTC_GROUP_FUNCTIONAL_PREFIX | FunctionalGroupIdentifier::Vobd as u32;
+pub const DTC_GROUP_VOBD_SYSTEM: u32 = DTC_GROUP_FUNCTIONAL_PREFIX
+    | u32::from_be_bytes([0, 0, 0, FunctionalGroupIdentifier::Vobd.to_repr()]);
 
 /// Functional group identifier: the lowest byte of a 3-byte `groupOfDTC` whose upper two bytes
 /// are `0xFFFF`, as used by

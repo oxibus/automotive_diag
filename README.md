@@ -23,7 +23,9 @@ The long-term goal is to provide all core functionality for message definitions 
 ## Usage
 
 All values are presented as Rust `enum`, and can be converted to/from their underlying numeric values using
-the `T::from_repr(u8)` and `u8::from(value)`. Most enums also have a corresponding `...Byte` enums as
+the `T::from_repr(u8)`, `u8::from(value)`, and `const fn value.to_repr()`. Do not use `value as u8`:
+`uds::DataIdentifier` and `doip::PayloadType` are stored as a single byte, so `as u16` returns the variant index
+rather than the `u16` value. Most enums also have a corresponding `...Byte` enums as
 `ByteWrapper<T>` to
 handle the non-standard `Extended(u8)` values in addition to the defined `Standard(T)` ones.
 `doip::PayloadType` has a `PayloadTypeWord` counterpart based on `WordWrapper<T>` with `Extended(u16)` values.

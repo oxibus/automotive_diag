@@ -187,7 +187,7 @@ macro_rules! did_range {
         impl TryFrom<u16> for $name {
             type Error = &'static str;
             fn try_from(did: u16) -> Result<Self, Self::Error> {
-                Self::new(did).ok_or(concat!("Data identifier is not in the ", stringify!($name), " range"))
+                Self::new(did).ok_or(concat!("bad ", stringify!($name)))
             }
         }
 
