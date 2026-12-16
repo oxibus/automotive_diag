@@ -25,22 +25,41 @@ python_test!(
 #[non_exhaustive]
 pub enum ResponseOnEventType {
     /// Stop the response on event
+    ///
+    /// Stops the server from sending responses on event; the configured event logic is preserved
+    /// and can be restarted with [`StartResponseOnEvent`](Self::StartResponseOnEvent).
     StopResponseOnEvent = 0x00,
     /// Trigger on DTC status change
+    ///
+    /// Configures the server to send a response whenever a DTC status change matches the provided `DTCStatusMask`.
     OnDtcStatusChange = 0x01,
     /// Trigger on change of data identifier
+    ///
+    /// Configures the server to send a response when an internal data record identified by a dataIdentifier changes.
     OnChangeOfDataIdentifier = 0x03,
     /// Report the activated events
+    ///
+    /// Requests the server to report all events currently activated via this service.
     ReportActivatedEvents = 0x04,
     /// Start the response on event
+    ///
+    /// Activates the previously configured event logic and starts the event window timer.
     StartResponseOnEvent = 0x05,
     /// Clear the response on event
+    ///
+    /// Clears the configured event logic and stops the server from sending responses on event.
     ClearResponseOnEvent = 0x06,
     /// Trigger on comparison of values
+    ///
+    /// Configures the server to send a response when a specific measurement value comparison result is positive.
     OnComparisonOfValues = 0x07,
     /// Report the most recent DTC on status change
+    ///
+    /// Requests the server to report the most recent DTC with a testFailed or confirmedDTC bit transition from 0 to 1.
     ReportMostRecentDtcOnStatusChange = 0x08,
     /// Report DTC record information on DTC status change
+    ///
+    /// Requests the server to report DTC record information when a DTC status change matches the provided `DTCStatusMask`.
     ReportDtcRecordInformationOnDtcStatusChange = 0x09,
 }
 
