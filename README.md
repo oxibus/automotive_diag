@@ -1,12 +1,12 @@
 # Automotive diagnostics in Rust
 
-[![GitHub repo](https://img.shields.io/badge/github-nyurik/automotive_diag-8da0cb?logo=github)](https://github.com/nyurik/automotive_diag)
+[![GitHub repo](https://img.shields.io/badge/github-oxibus/automotive_diag-8da0cb?logo=github)](https://github.com/oxibus/automotive_diag)
 [![crates.io version](https://img.shields.io/crates/v/automotive_diag)](https://crates.io/crates/automotive_diag)
 [![crate usage](https://img.shields.io/crates/d/automotive_diag)](https://crates.io/crates/automotive_diag)
 [![docs.rs status](https://img.shields.io/docsrs/automotive_diag)](https://docs.rs/automotive_diag)
-[![crates.io license](https://img.shields.io/crates/l/automotive_diag)](https://github.com/nyurik/automotive_diag/blob/main/LICENSE-APACHE)
-[![CI build status](https://github.com/nyurik/automotive_diag/actions/workflows/ci.yml/badge.svg)](https://github.com/nyurik/automotive_diag/actions)
-[![Codecov](https://img.shields.io/codecov/c/github/nyurik/automotive_diag)](https://app.codecov.io/gh/nyurik/automotive_diag)
+[![crates.io license](https://img.shields.io/crates/l/automotive_diag)](https://github.com/oxibus/automotive_diag/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/oxibus/automotive_diag/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/automotive_diag/actions)
+[![Codecov](https://img.shields.io/codecov/c/github/oxibus/automotive_diag)](https://app.codecov.io/gh/oxibus/automotive_diag)
 
 Low-level `no_std` structs and enums for road-vehicle diagnostic protocols:
 
