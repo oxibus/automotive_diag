@@ -10,8 +10,16 @@
 /// ISO 14229-1 does not define the permitted lengths itself (they are ECU specific); a length of
 /// zero is representable here, but is not meaningful for a request that needs that parameter.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "bin-proto",
+    derive(bin_proto::BitEncode, bin_proto::BitDecode)
+)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(from = "u8", into = "u8")
+)]
 pub struct AddressAndLengthFormatIdentifier(u8);
 
 impl AddressAndLengthFormatIdentifier {
@@ -58,8 +66,16 @@ impl From<AddressAndLengthFormatIdentifier> for u8 {
 /// The low nibble is reserved by ISO 14229-1 and must be 0; it is preserved when decoding so that
 /// every byte round-trips, and can be inspected with [`Self::reserved`].
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "bin-proto",
+    derive(bin_proto::BitEncode, bin_proto::BitDecode)
+)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(from = "u8", into = "u8")
+)]
 pub struct LengthFormatIdentifier(u8);
 
 impl LengthFormatIdentifier {
@@ -106,8 +122,16 @@ impl From<LengthFormatIdentifier> for u8 {
 /// The value 0 in a nibble means "no compression" / "no encryption"; all other values are
 /// vehicle manufacturer specific. Every byte value can be decoded.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "bin-proto",
+    derive(bin_proto::BitEncode, bin_proto::BitDecode)
+)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(from = "u8", into = "u8")
+)]
 pub struct DataFormatIdentifier(u8);
 
 impl DataFormatIdentifier {
@@ -160,6 +184,49 @@ mod tests {
             assert_eq!(u8::from(AddressAndLengthFormatIdentifier::from(b)), b);
             assert_eq!(u8::from(LengthFormatIdentifier::from(b)), b);
             assert_eq!(u8::from(DataFormatIdentifier::from(b)), b);
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn serde_as_raw_byte() {
+        let a = AddressAndLengthFormatIdentifier::from(0x24);
+        assert_eq!(serde_json::to_string(&a).unwrap(), "36");
+        assert_eq!(
+            serde_json::from_str::<AddressAndLengthFormatIdentifier>("36").unwrap(),
+            a
+        );
+        assert_eq!(
+            serde_json::to_string(&LengthFormatIdentifier::from(0x20)).unwrap(),
+            "32"
+        );
+        assert_eq!(
+            serde_json::to_string(&DataFormatIdentifier::NONE).unwrap(),
+            "0"
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "bin-proto")]
+    fn bin_proto_round_trip() {
+        use bin_proto::{BigEndian, BitDecodeExt as _, BitEncodeExt as _};
+        for b in 0..=u8::MAX {
+            let mut buf = [0; 1];
+            assert_eq!(
+                AddressAndLengthFormatIdentifier::from(b)
+                    .encode_bytes_buf::<BigEndian>(&mut buf)
+                    .unwrap(),
+                1
+            );
+            assert_eq!(buf[0], b);
+            assert_eq!(
+                LengthFormatIdentifier::decode_all_bytes::<BigEndian>(&[b]).unwrap(),
+                LengthFormatIdentifier::from(b)
+            );
+            assert_eq!(
+                DataFormatIdentifier::decode_all_bytes::<BigEndian>(&[b]).unwrap(),
+                DataFormatIdentifier::from(b)
+            );
         }
     }
 
