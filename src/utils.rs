@@ -728,19 +728,68 @@ macro_rules! range_type {
 
 /// Generate an enum that maps every `$typ` value to exactly one variant, so that conversions in
 /// both directions cannot fail and invalid values cannot be represented:
-/// - `Standard($std)` holds the values defined by the `$std` enum,
+/// - an optional `Standard($std)` holds the values defined by the `$std` enum; without it, the enum
+///   consists only of the `else` variant and the range variants,
 /// - each range variant holds a [`range_type!`] that only accepts values in its range,
 /// - the `else` variant holds all remaining values (typically the ISO/SAE reserved ones).
+///
+/// ```ignore
+/// range_enum! {
+///     pub enum Name(u8) {
+///         Standard(StdEnum),                  // optional
+///         else Reserved(ReservedRange),
+///         Oem(OemRange) = 0xE0..=0xFF,
+///     }
+/// }
+/// ```
 ///
 /// Also generates the conversions, `Debug`, `defmt`, `serde`, `bin-proto`, numeric ordering,
 /// and an exhaustive test that every value maps to exactly one variant and back.
 #[cfg(any(feature = "uds", feature = "doip"))]
 macro_rules! range_enum {
+    // With a `Standard` variant. (An optional `Standard` repetition would be ambiguous with the
+    // attributes of the `else` variant, so the two forms are separate arms sharing `@impl`.)
     (
         $(#[$meta:meta])*
         pub enum $name:ident($typ:ty) {
             $(#[$std_meta:meta])*
             Standard($std:ident),
+            $($rest:tt)*
+        }
+    ) => {
+        range_enum!(@impl
+            $(#[$meta])*
+            pub enum $name($typ) {
+                [ $(#[$std_meta])* Standard($std) ]
+                $($rest)*
+            }
+        );
+    };
+
+    // Without a `Standard` variant: only the `else` variant and the range variants.
+    (
+        $(#[$meta:meta])*
+        pub enum $name:ident($typ:ty) {
+            $(#[$else_meta:meta])*
+            else $else_variant:ident($else_ty:ident),
+            $($rest:tt)*
+        }
+    ) => {
+        range_enum!(@impl
+            $(#[$meta])*
+            pub enum $name($typ) {
+                []
+                $(#[$else_meta])*
+                else $else_variant($else_ty),
+                $($rest)*
+            }
+        );
+    };
+
+    (@impl
+        $(#[$meta:meta])*
+        pub enum $name:ident($typ:ty) {
+            [ $( $(#[$std_meta:meta])* Standard($std:ident) )? ]
             $(#[$else_meta:meta])*
             else $else_variant:ident($else_ty:ident),
             $(
@@ -764,7 +813,7 @@ macro_rules! range_enum {
 
         range_type!(@impl
             #[doc = concat!("A value of the [`", stringify!($name), "::", stringify!($else_variant), "`] range: ")]
-            #[doc = concat!("any value that is neither a [`", stringify!($std), "`] nor in one of the other ranges.")]
+            #[doc = "any value that is not covered by any other variant."]
             $else_ty($typ)
         );
 
@@ -796,8 +845,10 @@ macro_rules! range_enum {
         #[derive(Copy, Clone, PartialEq, Eq)]
         #[cfg_attr(feature = "defmt", derive(defmt::Format))]
         pub enum $name {
-            $(#[$std_meta])*
-            Standard($std),
+            $(
+                $(#[$std_meta])*
+                Standard($std),
+            )?
             $(#[$else_meta])*
             $else_variant($else_ty),
             $(
@@ -811,9 +862,11 @@ macro_rules! range_enum {
             /// `new` constructors of the range types, this cannot fail.
             #[must_use]
             pub const fn from_raw(value: $typ) -> Self {
-                if let Some(v) = $std::from_repr(value) {
-                    return Self::Standard(v);
-                }
+                $(
+                    if let Some(v) = $std::from_repr(value) {
+                        return Self::Standard(v);
+                    }
+                )?
                 $(
                     if let Some(v) = $var_ty::new(value) {
                         return Self::$variant(v);
@@ -826,7 +879,7 @@ macro_rules! range_enum {
             #[must_use]
             pub const fn get(self) -> $typ {
                 match self {
-                    Self::Standard(v) => v.to_repr(),
+                    $( Self::Standard(v) => { let _ = stringify!($std); v.to_repr() } )?
                     Self::$else_variant(v) => v.get(),
                     $( Self::$variant(v) => v.get(), )*
                 }
@@ -835,7 +888,7 @@ macro_rules! range_enum {
             /// The variant name, used by `Debug`
             const fn variant_name(self) -> &'static str {
                 match self {
-                    Self::Standard(_) => "Standard",
+                    $( Self::Standard(_) => { let _ = stringify!($std); "Standard" } )?
                     Self::$else_variant(_) => stringify!($else_variant),
                     $( Self::$variant(_) => stringify!($variant), )*
                 }
@@ -854,11 +907,13 @@ macro_rules! range_enum {
             }
         }
 
-        impl From<$std> for $name {
-            fn from(value: $std) -> Self {
-                Self::Standard(value)
+        $(
+            impl From<$std> for $name {
+                fn from(value: $std) -> Self {
+                    Self::Standard(value)
+                }
             }
-        }
+        )?
 
         impl PartialOrd for $name {
             fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
@@ -883,7 +938,7 @@ macro_rules! range_enum {
             fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 match self {
                     // Like `ByteWrapper`, delegate standard values to the inner type.
-                    Self::Standard(v) => core::fmt::Debug::fmt(v, f),
+                    $( Self::Standard(v) => { let _ = stringify!($std); core::fmt::Debug::fmt(v, f) } )?
                     _ => {
                         let width = 2 + 2 * size_of::<$typ>();
                         write!(f, "{}({:#0width$X})", self.variant_name(), self.get())
@@ -936,7 +991,7 @@ macro_rules! range_enum {
             fn partition() {
                 for value in <$typ>::MIN..=<$typ>::MAX {
                     let matches = [
-                        $std::from_repr(value).is_some(),
+                        $( $std::from_repr(value).is_some(), )?
                         $else_ty::new(value).is_some(),
                         $( $var_ty::new(value).is_some(), )*
                     ];
@@ -947,7 +1002,7 @@ macro_rules! range_enum {
                     assert_eq!(value, wrapped.get(), "{value:#X} → {wrapped:?}");
                     assert_eq!(value, <$typ>::from(wrapped));
                     match wrapped {
-                        $name::Standard(v) => assert_eq!(wrapped, $name::from(v)),
+                        $( $name::Standard(v) => { let _ = stringify!($std); assert_eq!(wrapped, $name::from(v)) } )?
                         $name::$else_variant(v) => {
                             assert_eq!(Some(v), $else_ty::new(value));
                             assert_eq!(Ok(v), $else_ty::try_from(value));
@@ -975,9 +1030,12 @@ macro_rules! range_enum {
                 let mut idx = 0;
                 for value in <$typ>::MIN..=<$typ>::MAX {
                     let wrapped = $name::from(value);
-                    if matches!(wrapped, $name::Standard(_)) {
-                        continue;
-                    }
+                    $(
+                        if matches!(wrapped, $name::Standard(_)) {
+                            let _ = stringify!($std);
+                            continue;
+                        }
+                    )?
                     let name = wrapped.variant_name();
                     if !seen[..idx].contains(&name) {
                         seen[idx] = name;
@@ -985,9 +1043,11 @@ macro_rules! range_enum {
                     }
                 }
                 assert_eq!(seen.len() - 1, idx, "every range variant must be used: {seen:?}");
-                assert_eq!("Standard", $name::Standard($std::from_repr(
-                    (<$typ>::MIN..=<$typ>::MAX).find(|v| $std::from_repr(*v).is_some()).unwrap()
-                ).unwrap()).variant_name());
+                $(
+                    assert_eq!("Standard", $name::Standard($std::from_repr(
+                        (<$typ>::MIN..=<$typ>::MAX).find(|v| $std::from_repr(*v).is_some()).unwrap()
+                    ).unwrap()).variant_name());
+                )?
             }
 
             #[test]
@@ -997,7 +1057,7 @@ macro_rules! range_enum {
                     let wrapped = $name::from(value);
                     let text = format!("{wrapped:?}");
                     match wrapped {
-                        $name::Standard(v) => assert_eq!(format!("{v:?}"), text),
+                        $( $name::Standard(v) => { let _ = stringify!($std); assert_eq!(format!("{v:?}"), text) } )?
                         _ => assert!(text.starts_with(wrapped.variant_name()), "{text}"),
                     }
                 }
@@ -1015,7 +1075,8 @@ macro_rules! range_enum {
                     // Variant names are interned format strings, never sent as runtime strings
                     let name = wrapped.variant_name().as_bytes();
                     assert!(!bytes.windows(name.len()).any(|w| w == name), "{wrapped:?}: {bytes:?}");
-                    if !matches!(wrapped, $name::Standard(_)) {
+                    let is_standard = false $( || { let _ = stringify!($std); matches!(wrapped, $name::Standard(_)) } )?;
+                    if !is_standard {
                         // tag + variant index, then the range type as a nested sequence:
                         // sequence tag, format index, value, terminator
                         let n = size_of::<$typ>();
