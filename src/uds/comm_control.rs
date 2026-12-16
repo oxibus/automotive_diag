@@ -44,7 +44,7 @@ pub fn decode_communication_type(value: u8) -> Result<(CommunicationType, Subnet
     let subnet = match value >> 4 {
         0x00 => Subnet::All,
         0x0F => Subnet::RxOnly,
-        x => Subnet::Custom(CustomSubnet(x)),
+        x => Subnet::Custom(CustomSubnet([x])),
     };
 
     Ok((typ, subnet))

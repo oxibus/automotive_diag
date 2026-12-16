@@ -64,7 +64,7 @@ impl FunctionalDtcGroup {
     /// The functional group identifier (the lowest byte of the `groupOfDTC`).
     #[must_use]
     pub const fn identifier(self) -> FunctionalGroupIdentifierByte {
-        FunctionalGroupIdentifierByte::new(self.0)
+        FunctionalGroupIdentifierByte::new(self.get())
     }
 }
 
@@ -104,15 +104,17 @@ pub enum DtcGroup {
 
 impl DtcGroup {
     /// Emissions-system group of DTCs: `0xFF_FF33`
-    pub const EMISSIONS: Self = Self::Functional(FunctionalDtcGroup(
+    pub const EMISSIONS: Self = Self::Functional(FunctionalDtcGroup([
         FunctionalGroupIdentifier::Emissions as u8,
-    ));
+    ]));
     /// Safety-system group of DTCs: `0xFF_FFD0`
     pub const SAFETY: Self =
-        Self::Functional(FunctionalDtcGroup(FunctionalGroupIdentifier::Safety as u8));
+        Self::Functional(FunctionalDtcGroup(
+            [FunctionalGroupIdentifier::Safety as u8],
+        ));
     /// VOBD-system group of DTCs: `0xFF_FFFE`
     pub const VOBD: Self =
-        Self::Functional(FunctionalDtcGroup(FunctionalGroupIdentifier::Vobd as u8));
+        Self::Functional(FunctionalDtcGroup([FunctionalGroupIdentifier::Vobd as u8]));
 
     /// Convert a 3-byte big-endian `groupOfDTC`. Every value maps to exactly one variant.
     #[must_use]
@@ -120,10 +122,10 @@ impl DtcGroup {
         match bytes {
             [0x00, 0x00, low] => Self::IsoSaeReserved(low),
             [0xFF, 0xFF, 0xFF] => Self::All,
-            [0xFF, 0xFF, low] => Self::Functional(FunctionalDtcGroup(low)),
-            [a, b, c] => Self::VehicleManufacturerSpecific(VehicleManufacturerSpecificDtcGroup(
-                u32::from_be_bytes([0, a, b, c]),
-            )),
+            [0xFF, 0xFF, low] => Self::Functional(FunctionalDtcGroup([low])),
+            [a, b, c] => {
+                Self::VehicleManufacturerSpecific(VehicleManufacturerSpecificDtcGroup([0, a, b, c]))
+            }
         }
     }
 
@@ -170,7 +172,7 @@ impl From<DtcGroup> for [u8; 3] {
 impl TryFrom<u32> for DtcGroup {
     type Error = &'static str;
     fn try_from(value: u32) -> Result<Self, Self::Error> {
-        Self::new(value).ok_or("groupOfDTC must fit in 24 bits")
+        Self::new(value).ok_or("bad DtcGroup")
     }
 }
 
@@ -183,7 +185,7 @@ impl From<DtcGroup> for u32 {
 impl From<FunctionalGroupIdentifier> for DtcGroup {
     fn from(value: FunctionalGroupIdentifier) -> Self {
         // All standardized identifiers are below 0xFF, see the `functional_identifiers` test
-        Self::Functional(FunctionalDtcGroup(value as u8))
+        Self::Functional(FunctionalDtcGroup([value as u8]))
     }
 }
 
@@ -249,8 +251,7 @@ impl serde::Serialize for DtcGroup {
 impl<'de> serde::Deserialize<'de> for DtcGroup {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = <u32 as serde::Deserialize>::deserialize(deserializer)?;
-        Self::new(value)
-            .ok_or_else(|| <D::Error as serde::de::Error>::custom("groupOfDTC must fit in 24 bits"))
+        Self::new(value).ok_or_else(|| <D::Error as serde::de::Error>::custom("bad DtcGroup"))
     }
 }
 

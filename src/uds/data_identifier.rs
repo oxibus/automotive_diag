@@ -310,7 +310,7 @@ impl DataIdentifierWord {
         }
         // All remaining values are ISO/SAE reserved (verified by the `partition` test).
         // Constructing it directly avoids an unreachable panic path.
-        Self::IsoSaeReserved(IsoSaeReservedDid(did))
+        Self::IsoSaeReserved(IsoSaeReservedDid(did.to_be_bytes()))
     }
 
     /// Returns the raw 16-bit data identifier.

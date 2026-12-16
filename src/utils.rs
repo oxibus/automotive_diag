@@ -628,7 +628,7 @@ macro_rules! range_type {
             #[must_use]
             pub const fn new(value: $typ) -> Option<Self> {
                 match value {
-                    $range => Some(Self(value)),
+                    $range => Some(Self(value.to_be_bytes())),
                     _ => None,
                 }
             }
@@ -637,48 +637,50 @@ macro_rules! range_type {
 
     (@impl $(#[$meta:meta])* $name:ident($typ:ty)) => {
         $(#[$meta])*
+        // Stored as big-endian bytes: alignment 1 keeps enums holding it small (e.g. 3 bytes
+        // instead of 4 for a `u16`), and the derived `Ord` still matches the numeric order.
         #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-        pub struct $name($typ);
+        pub struct $name([u8; size_of::<$typ>()]);
 
         impl $name {
             /// Returns the raw value.
             #[must_use]
             pub const fn get(self) -> $typ {
-                self.0
+                <$typ>::from_be_bytes(self.0)
             }
         }
 
         impl From<$name> for $typ {
             fn from(value: $name) -> Self {
-                value.0
+                value.get()
             }
         }
 
         impl TryFrom<$typ> for $name {
             type Error = &'static str;
             fn try_from(value: $typ) -> Result<Self, Self::Error> {
-                Self::new(value).ok_or(concat!("Value is out of range for ", stringify!($name)))
+                Self::new(value).ok_or(concat!("bad ", stringify!($name)))
             }
         }
 
         impl core::fmt::Debug for $name {
             fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 let width = 2 + 2 * size_of::<$typ>();
-                write!(f, "{}({:#0width$X})", stringify!($name), self.0)
+                write!(f, "{}({:#0width$X})", stringify!($name), self.get())
             }
         }
 
         #[cfg(feature = "defmt")]
         impl defmt::Format for $name {
             fn format(&self, fmt: defmt::Formatter) {
-                defmt::write!(fmt, "{=str}({:#X})", stringify!($name), self.0);
+                defmt::write!(fmt, "{=str}({:#X})", stringify!($name), self.get());
             }
         }
 
         #[cfg(feature = "serde")]
         impl serde::Serialize for $name {
             fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                self.0.serialize(serializer)
+                self.get().serialize(serializer)
             }
         }
 
@@ -687,7 +689,7 @@ macro_rules! range_type {
             fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
                 let value = <$typ as serde::Deserialize>::deserialize(deserializer)?;
                 Self::new(value).ok_or_else(|| {
-                    <D::Error as serde::de::Error>::custom(concat!("value is out of range for ", stringify!($name)))
+                    <D::Error as serde::de::Error>::custom(concat!("bad ", stringify!($name)))
                 })
             }
         }
@@ -782,7 +784,7 @@ macro_rules! range_enum {
                         return Self::$variant(v);
                     }
                 )*
-                Self::$else_variant($else_ty(value))
+                Self::$else_variant($else_ty(value.to_be_bytes()))
             }
 
             /// Returns the raw value.
