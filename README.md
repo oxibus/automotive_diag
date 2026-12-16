@@ -1,38 +1,57 @@
 # Automotive diagnostics in Rust
 
-[![GitHub repo](https://img.shields.io/badge/github-oxibus/automotive_diag-8da0cb?logo=github)](https://github.com/oxibus/automotive_diag)
+[![GitHub repo](https://img.shields.io/badge/github-nyurik/automotive_diag-8da0cb?logo=github)](https://github.com/nyurik/automotive_diag)
 [![crates.io version](https://img.shields.io/crates/v/automotive_diag)](https://crates.io/crates/automotive_diag)
 [![crate usage](https://img.shields.io/crates/d/automotive_diag)](https://crates.io/crates/automotive_diag)
 [![docs.rs status](https://img.shields.io/docsrs/automotive_diag)](https://docs.rs/automotive_diag)
-[![crates.io license](https://img.shields.io/crates/l/automotive_diag)](https://github.com/oxibus/automotive_diag/blob/main/LICENSE-APACHE)
-[![CI build status](https://github.com/oxibus/automotive_diag/actions/workflows/ci.yml/badge.svg)](https://github.com/oxibus/automotive_diag/actions)
-[![Codecov](https://img.shields.io/codecov/c/github/oxibus/automotive_diag)](https://app.codecov.io/gh/oxibus/automotive_diag)
+[![crates.io license](https://img.shields.io/crates/l/automotive_diag)](https://github.com/nyurik/automotive_diag/blob/main/LICENSE-APACHE)
+[![CI build status](https://github.com/nyurik/automotive_diag/actions/workflows/ci.yml/badge.svg)](https://github.com/nyurik/automotive_diag/actions)
+[![Codecov](https://img.shields.io/codecov/c/github/nyurik/automotive_diag)](https://app.codecov.io/gh/nyurik/automotive_diag)
 
-This crate provides low-level `no_std` structs and enums of
-the [Unified Diagnostic Services](https://en.wikipedia.org/wiki/Unified_Diagnostic_Services) (ISO-14229-1),
-[KWP2000](https://en.wikipedia.org/wiki/Keyword_Protocol_2000) (ISO-142330),
-[OBD-II](https://en.wikipedia.org/wiki/On-board_diagnostics) (ISO-9141)
-and [DoIP](https://automotivevehicletesting.com/vehicle-diagnostics/doip/) (ISO-13400) diagnostic
-specifications for the road vehicles in Rust. Optionally supports `bin-proto`, `defmt`, `serde`, and `pyo3`. See features section in the `Cargo.toml` file. The `bin-proto` feature requires Rust 1.100 or newer; all other features support the crate's MSRV (`rust-version` in `Cargo.toml`).
+Low-level `no_std` structs and enums for road-vehicle diagnostic protocols:
 
-Most features have been implemented and documented to handle the most common diagnostic commands and responses.
-If you find a missing feature, please open an issue or better yet, a pull request.
+* [UDS](https://en.wikipedia.org/wiki/Unified_Diagnostic_Services) – Unified Diagnostic Services (ISO 14229-1)
+* [KWP2000](https://en.wikipedia.org/wiki/Keyword_Protocol_2000) – Keyword Protocol 2000 (ISO 14230)
+* [OBD-II](https://en.wikipedia.org/wiki/On-board_diagnostics) – On-board diagnostics (ISO 9141)
+* [DoIP](https://automotivevehicletesting.com/vehicle-diagnostics/doip/) – Diagnostics over IP (ISO 13400)
 
-The long-term goal is to provide all core functionality for message definitions and (de-)serialization, supporting both the `no_std` and `std` environments.
+Optional features: `bin-proto`, `defmt`, `serde`, and `pyo3` (see `Cargo.toml`).
+The `bin-proto` feature requires Rust 1.100 or newer; all other features support the crate's MSRV (`rust-version` in `Cargo.toml`).
+
+Most common commands and responses are implemented and documented.
+If something is missing, please open an issue or, better, a pull request.
+The long-term goal is to provide all core message definitions and (de-)serialization for both `no_std` and `std`.
 
 ## Usage
 
-All values are presented as Rust `enum`, and can be converted to/from their underlying numeric values using
-the `T::from_repr(u8)`, `u8::from(value)`, and `const fn value.to_repr()`. `uds::DataIdentifier` and `doip::PayloadType`
-are single-byte structs (their variants are associated constants such as `DataIdentifier::Vin`), so they have no
-`as u16` cast: use `to_repr()` or `u16::from(value)`. Most enums also have a corresponding `...Byte` enums as
-`ByteWrapper<T>` to
-handle the non-standard `Extended(u8)` values in addition to the defined `Standard(T)` ones.
-Some types instead map every value to either a `Standard(T)` value or one of the ranges defined by the standard,
-e.g. `doip::PayloadTypeWord`, `uds::DtcGroup`, `uds::FormulaIdentifierByte`, and `uds::FunctionalGroupIdentifierByte`.
-Each range variant holds a type that can only be created from a value within that range.
-`uds::DataIdentifierWord` maps every 16-bit data identifier to either a standardized `uds::DataIdentifier`,
-or to one of the ranges defined by ISO 14229-1, such as `Periodic(u8)` or `VehicleManufacturerSpecific(...)`.
+### Converting to and from numbers
+
+Every value is a Rust `enum` that converts to and from its numeric value:
+
+| Direction        | Call                                        |
+|------------------|---------------------------------------------|
+| number → enum    | `T::from_repr(u8)`                          |
+| enum → number    | `u8::from(value)` or `value.to_repr()` (`const fn`) |
+
+`uds::DataIdentifier` and `doip::PayloadType` are single-value structs rather than enums.
+Their variants are associated constants (e.g. `DataIdentifier::Vin`), so `as u16` does not work:
+use `to_repr()` or `u16::from(value)` instead.
+
+### Non-standard and ranged values
+
+Many enums have a matching `...Byte` type, an alias of `ByteWrapper<T>`, with two variants:
+
+* `Standard(T)` – a value defined by the standard
+* `Extended(u8)` – any other (e.g. manufacturer-specific) value
+
+Some types instead map each value to either `Standard(T)` or a range defined by the standard.
+Each range variant holds a type that can only be created from a value inside that range.
+Examples: `doip::PayloadTypeWord`, `uds::DtcGroup`, `uds::FormulaIdentifierByte`, `uds::FunctionalGroupIdentifierByte`.
+
+`uds::DataIdentifierWord` maps every 16-bit data identifier to either a standard `uds::DataIdentifier`
+or an ISO 14229-1 range, such as `Periodic(u8)` or `VehicleManufacturerSpecific(...)`.
+
+### Example
 
 ```rust
 use automotive_diag::ByteWrapper::{Extended, Standard};
@@ -58,7 +77,10 @@ fn handle_cmd_byte(cmd: u8) {
 }
 ```
 
-Most enums are marked `#[non_exhaustive]`, so new values defined by future revisions of the ISO standards can be added without a breaking change. When matching on them (directly or inside `Standard(..)`), include a wildcard `_` arm.
+### Matching on `#[non_exhaustive]` enums
+
+Most enums are `#[non_exhaustive]`, so future ISO revisions can add values without a breaking change.
+Always include a wildcard `_` arm when matching on them, directly or inside `Standard(..)`.
 
 ## Development
 
