@@ -71,6 +71,7 @@ generate_enum! {
     #[repr(u8)]
     #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
     #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode, bin_proto::BitDecode))]
+    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
     #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
     #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
     #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -349,5 +350,42 @@ mod tests {
         assert_eq!(ScalingExtension::Giga.get_postfix(), None);
         assert_eq!(ScalingExtension::NoUnit.get_postfix(), None);
         assert_eq!(ScalingExtension::NoUnit.get_prefix(), None);
+    }
+}
+
+#[cfg(all(test, feature = "defmt"))]
+mod defmt_tests {
+    use super::{ScalingExtension, ScalingExtensionByte};
+
+    fn format(v: ScalingExtensionByte) -> (u16, impl core::ops::Deref<Target = [u8]>) {
+        let _ = defmt::export::fetch_bytes();
+        let base = defmt::export::fetch_string_index();
+        defmt::Format::format(&v, defmt::export::make_formatter());
+        (base, defmt::export::fetch_bytes())
+    }
+
+    #[test]
+    fn standard_delegates_to_derived() {
+        let _ = defmt::export::fetch_bytes();
+        defmt::export::fmt(&ScalingExtension::Ohm);
+        let direct = defmt::export::fetch_bytes();
+        // Derived format: tag index, then the variant index (`Ohm` is the 17th variant)
+        assert_eq!(3, direct.len());
+        assert_eq!(0x10, direct[2]);
+
+        let (base, wrapped) = format(ScalingExtensionByte::Standard(ScalingExtension::Ohm));
+        // "{}" index, then the same tag index + variant index as formatting `Ohm` directly
+        assert_eq!(5, wrapped.len());
+        assert_eq!(wrapped[..2], base.to_le_bytes());
+        assert_eq!(wrapped[4..], direct[2..]);
+    }
+
+    #[test]
+    fn extended_format() {
+        let (base, bytes) = format(ScalingExtensionByte::Extended(0xFF));
+        let [a, b] = base.to_le_bytes();
+        let [c, d] = (base + 1).to_le_bytes();
+        // "Extended({:#04X})" index, "{=u8}" index, raw byte
+        assert_eq!(*bytes, [a, b, c, d, 0xFF]);
     }
 }
