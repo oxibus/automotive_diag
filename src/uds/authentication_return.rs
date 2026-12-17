@@ -11,12 +11,12 @@ range_enum! {
     pub enum AuthenticationReturnParameterByte(u8) {
         /// A value defined by [`AuthenticationReturnParameter`]
         Standard(AuthenticationReturnParameter),
-        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
-        else IsoSaeReserved(IsoSaeReservedAuthenticationReturn),
         /// Vehicle manufacturer specific: `0xA0..=0xCF`
         VehicleManufacturerSpecific(VehicleManufacturerSpecificAuthenticationReturn) = 0xA0..=0xCF,
         /// System supplier specific: `0xD0..=0xFE`
         SystemSupplierSpecific(SystemSupplierSpecificAuthenticationReturn) = 0xD0..=0xFE,
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedAuthenticationReturn),
     }
 }
 python_test!(

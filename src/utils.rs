@@ -728,17 +728,17 @@ macro_rules! range_type {
 
 /// Generate an enum that maps every `$typ` value to exactly one variant, so that conversions in
 /// both directions cannot fail and invalid values cannot be represented:
-/// - an optional `Standard($std)` holds the values defined by the `$std` enum; without it, the enum
-///   consists only of the `else` variant and the range variants,
+/// - an optional first `Standard($std)` holds the values defined by the `$std` enum; without it,
+///   the enum consists only of the range variants and the `else` variant,
 /// - each range variant holds a [`range_type!`] that only accepts values in its range,
-/// - the `else` variant holds all remaining values (typically the ISO/SAE reserved ones).
+/// - the last `else` variant holds all remaining values (typically the ISO/SAE reserved ones).
 ///
 /// ```ignore
 /// range_enum! {
 ///     pub enum Name(u8) {
 ///         Standard(StdEnum),                  // optional
-///         else Reserved(ReservedRange),
 ///         Oem(OemRange) = 0xE0..=0xFF,
+///         else Reserved(ReservedRange),
 ///     }
 /// }
 /// ```
@@ -747,8 +747,25 @@ macro_rules! range_type {
 /// and an exhaustive test that every value maps to exactly one variant and back.
 #[cfg(any(feature = "uds", feature = "doip"))]
 macro_rules! range_enum {
+    // The variants are collected one at a time: a `$(...),*` repetition followed by `else` would
+    // be ambiguous, as both the range and the `else` variants may start with attributes.
+    (@munch $head:tt [$($std:tt)*] [$($vars:tt)*]
+        $(#[$else_meta:meta])*
+        else $else_variant:ident($else_ty:ident) $(,)?
+    ) => {
+        range_enum!(@impl $head [$($std)*] [$($vars)*] $(#[$else_meta])* else $else_variant($else_ty));
+    };
+
+    (@munch $head:tt [$($std:tt)*] [$($vars:tt)*]
+        $(#[$var_meta:meta])*
+        $variant:ident($var_ty:ident) = $range:pat,
+        $($rest:tt)*
+    ) => {
+        range_enum!(@munch $head [$($std)*] [$($vars)* $(#[$var_meta])* $variant($var_ty) = $range,] $($rest)*);
+    };
+
     // With a `Standard` variant. (An optional `Standard` repetition would be ambiguous with the
-    // attributes of the `else` variant, so the two forms are separate arms sharing `@impl`.)
+    // attributes of the first range variant, so the two forms are separate arms.)
     (
         $(#[$meta:meta])*
         pub enum $name:ident($typ:ty) {
@@ -757,46 +774,25 @@ macro_rules! range_enum {
             $($rest:tt)*
         }
     ) => {
-        range_enum!(@impl
-            $(#[$meta])*
-            pub enum $name($typ) {
-                [ $(#[$std_meta])* Standard($std) ]
-                $($rest)*
-            }
-        );
+        range_enum!(@munch [$(#[$meta])* pub enum $name($typ)] [$(#[$std_meta])* Standard($std)] [] $($rest)*);
     };
 
-    // Without a `Standard` variant: only the `else` variant and the range variants.
+    // Without a `Standard` variant: only the range variants and the `else` variant.
     (
         $(#[$meta:meta])*
         pub enum $name:ident($typ:ty) {
-            $(#[$else_meta:meta])*
-            else $else_variant:ident($else_ty:ident),
             $($rest:tt)*
         }
     ) => {
-        range_enum!(@impl
-            $(#[$meta])*
-            pub enum $name($typ) {
-                []
-                $(#[$else_meta])*
-                else $else_variant($else_ty),
-                $($rest)*
-            }
-        );
+        range_enum!(@munch [$(#[$meta])* pub enum $name($typ)] [] [] $($rest)*);
     };
 
     (@impl
-        $(#[$meta:meta])*
-        pub enum $name:ident($typ:ty) {
-            [ $( $(#[$std_meta:meta])* Standard($std:ident) )? ]
-            $(#[$else_meta:meta])*
-            else $else_variant:ident($else_ty:ident),
-            $(
-                $(#[$var_meta:meta])*
-                $variant:ident($var_ty:ident) = $range:pat
-            ),* $(,)?
-        }
+        [$(#[$meta:meta])* pub enum $name:ident($typ:ty)]
+        [ $( $(#[$std_meta:meta])* Standard($std:ident) )? ]
+        [ $( $(#[$var_meta:meta])* $variant:ident($var_ty:ident) = $range:pat, )* ]
+        $(#[$else_meta:meta])*
+        else $else_variant:ident($else_ty:ident)
     ) => {
         $(
             range_type!(
@@ -849,12 +845,12 @@ macro_rules! range_enum {
                 $(#[$std_meta])*
                 Standard($std),
             )?
-            $(#[$else_meta])*
-            $else_variant($else_ty),
             $(
                 $(#[$var_meta])*
                 $variant($var_ty),
             )*
+            $(#[$else_meta])*
+            $else_variant($else_ty),
         }
 
         impl $name {

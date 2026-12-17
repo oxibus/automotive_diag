@@ -9,10 +9,10 @@ range_enum! {
     pub enum PayloadTypeWord(u16) {
         /// A payload type defined by ISO 13400-2
         Standard(PayloadType),
-        /// Reserved by ISO: any value below `0xF000` that is not a [`PayloadType`]
-        else IsoSaeReserved(IsoSaeReservedPayloadType),
         /// Reserved for manufacturer specific use: `0xF000..=0xFFFF`
         VehicleManufacturerSpecific(VehicleManufacturerSpecificPayloadType) = 0xF000..=0xFFFF,
+        /// Reserved by ISO: any value below `0xF000` that is not a [`PayloadType`]
+        else IsoSaeReserved(IsoSaeReservedPayloadType),
     }
 }
 

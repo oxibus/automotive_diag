@@ -8,10 +8,10 @@ range_enum! {
     pub enum FormulaIdentifierByte(u8) {
         /// A formula defined by ISO 14229-1
         Standard(FormulaIdentifier),
-        /// Reserved by ISO/SAE: `0x0A..=0x7F`
-        else IsoSaeReserved(IsoSaeReservedFormula),
         /// Vehicle manufacturer specific: `0x80..=0xFF`
         VehicleManufacturerSpecific(VehicleManufacturerSpecificFormula) = 0x80..=0xFF,
+        /// Reserved by ISO/SAE: `0x0A..=0x7F`
+        else IsoSaeReserved(IsoSaeReservedFormula),
     }
 }
 python_test!(uds, FormulaIdentifier, LinearFormula, Offset);

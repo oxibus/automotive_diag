@@ -7,10 +7,10 @@ range_enum! {
     pub enum ActivationTypeByte(u8) {
         /// A value defined by [`ActivationType`]
         Standard(ActivationType),
-        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
-        else IsoSaeReserved(IsoSaeReservedActivationType),
         /// OEM specific: `0xE1..=0xFF`
         OemSpecific(OemSpecificActivationType) = 0xE1..=0xFF,
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedActivationType),
     }
 }
 python_test!(doip, ActivationType, Default, WwhObd);
