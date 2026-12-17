@@ -12,22 +12,16 @@ python_test!(uds, CommunicationLevel, EnableRxAndTx, EnableRxDisableTx);
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
 pub enum CommunicationLevel {
-    /// This value indicates that the reception and transmission of messages
-    /// shall be enabled for the specified communicationType.
+    /// Both receiving and sending are on for the given communicationType.
     EnableRxAndTx = 0x00,
-    /// This value indicates that the reception of messages shall be enabled and
-    /// the transmission shall be disabled for the specified communicationType.
+    /// Receiving is on, sending is off for the given communicationType.
     EnableRxDisableTx = 0x01,
-    /// This value indicates that the reception of messages shall be disabled and
-    /// the transmission shall be enabled for the specified communicationType.
+    /// Receiving is off, sending is on for the given communicationType.
     DisableRxEnableTx = 0x02,
-    /// This value indicates that the reception and transmission of messages
-    /// shall be disabled for the specified communicationType.
+    /// Both receiving and sending are off for the given communicationType.
     DisableRxAndTx = 0x03,
-    /// This value indicates that the addressed bus master shall switch
-    /// the related sub-bus segment to the diagnostic-only scheduling mode.
+    /// The addressed bus master moves its sub-bus segment to diagnostic-only scheduling.
     EnableRxAndDisableTxWithEnhancedAddressInformation = 0x04,
-    /// This value indicates that the addressed bus master shall switch
-    /// the related sub-bus segment to the application scheduling mode.
+    /// The addressed bus master moves its sub-bus segment to application scheduling.
     EnableRxAndTxWithEnhancedAddressInformation = 0x05,
 }

@@ -6,7 +6,7 @@ python_test!(
     SetTimingParametersToDefaultValues
 );
 
-/// [`UdsCommand::AccessTimingParameter`](crate::uds::UdsCommand::AccessTimingParameter) `timingParameterAccessType` sub-function values.
+/// [`UdsCommand::AccessTimingParameter`](crate::uds::iso2013::UdsCommand::AccessTimingParameter) `timingParameterAccessType` sub-function values.
 ///
 /// Defined in ISO 14229-1:2006 and ISO 14229-1:2013, removed from the 2020 edition.
 #[repr(u8)]

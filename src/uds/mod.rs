@@ -12,6 +12,7 @@ mod dtc_format;
 mod dtc_group;
 mod dtc_setting_type;
 mod dtc_status;
+mod edition;
 mod errors;
 mod file_transfer_mode;
 mod input_output_control_parameter;
@@ -41,13 +42,12 @@ pub use dtc_format::*;
 pub use dtc_group::*;
 pub use dtc_setting_type::*;
 pub use dtc_status::*;
-pub use errors::*;
+pub use edition::*;
 pub use file_transfer_mode::*;
 pub use input_output_control_parameter::*;
 pub use link_control_mode_identifier::*;
 pub use link_control_type::*;
 pub use periodic_transmission_mode::*;
-pub use read_dtc_information::*;
 pub use reset_types::*;
 pub use response_on_event::*;
 pub use routine::*;
@@ -57,3 +57,28 @@ pub use scaling_formula_identifier::*;
 pub use security_access::*;
 pub use session_types::*;
 pub use sub_function::*;
+
+// Each edition has its own `UdsCommand`, `DtcSubFunction` and `UdsError` types (with their `*Byte`
+// types), as the editions define different values. All other types do not differ
+// between the editions that define them.
+
+/// Types of ISO 14229-1:2006
+pub mod iso2006 {
+    pub use super::commands::iso2006::*;
+    pub use super::errors::iso2006::*;
+    pub use super::read_dtc_information::iso2006::*;
+}
+
+/// Types of ISO 14229-1:2013
+pub mod iso2013 {
+    pub use super::commands::iso2013::*;
+    pub use super::errors::iso2013::*;
+    pub use super::read_dtc_information::iso2013::*;
+}
+
+/// Types of ISO 14229-1:2020
+pub mod iso2020 {
+    pub use super::commands::iso2020::*;
+    pub use super::errors::iso2020::*;
+    pub use super::read_dtc_information::iso2020::*;
+}
