@@ -7,10 +7,10 @@ range_enum! {
     pub enum ActionCodeByte(u8) {
         /// A value defined by [`ActionCode`]
         Standard(ActionCode),
-        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
-        else IsoSaeReserved(IsoSaeReservedActionCode),
         /// OEM specific: `0x11..=0xFF`
         OemSpecific(OemSpecificActionCode) = 0x11..=0xFF,
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedActionCode),
     }
 }
 python_test!(

@@ -6,15 +6,15 @@ range_enum! {
     pub enum ResetTypeByte(u8) {
         /// A value defined by [`ResetType`]
         Standard(ResetType),
+        /// Vehicle manufacturer specific: `0x40..=0x5F`
+        VehicleManufacturerSpecific(VehicleManufacturerSpecificReset) = 0x40..=0x5F,
+        /// System supplier specific: `0x60..=0x7E`
+        SystemSupplierSpecific(SystemSupplierSpecificReset) = 0x60..=0x7E,
         /// Reserved by ISO/SAE: all values that are neither defined nor in another range.
         ///
         /// Also holds `0x80..=0xFF`, which are not valid sub-function values (bit 7 is the
         /// suppressPosRspMsgIndicationBit; use `SubFunctionByte::value()` first).
         else IsoSaeReserved(IsoSaeReservedReset),
-        /// Vehicle manufacturer specific: `0x40..=0x5F`
-        VehicleManufacturerSpecific(VehicleManufacturerSpecificReset) = 0x40..=0x5F,
-        /// System supplier specific: `0x60..=0x7E`
-        SystemSupplierSpecific(SystemSupplierSpecificReset) = 0x60..=0x7E,
     }
 }
 python_test!(uds, ResetType, HardReset, SoftReset);

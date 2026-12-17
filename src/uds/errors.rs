@@ -9,10 +9,10 @@ range_enum! {
     pub enum UdsErrorByte(u8) {
         /// A value defined by [`UdsError`]
         Standard(UdsError),
-        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
-        else IsoSaeReserved(IsoSaeReservedNrc),
         /// Vehicle manufacturer specific conditions not correct: `0xF0..=0xFE`
         VehicleManufacturerSpecificConditionsNotCorrect(VehicleManufacturerSpecificNrc) = 0xF0..=0xFE,
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedNrc),
     }
 }
 python_test!(uds, UdsError, GeneralReject, ServiceNotSupported);

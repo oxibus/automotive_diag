@@ -3,8 +3,6 @@ range_enum! {
     /// ("Logical address ranges"). Every `u16` maps to exactly one variant, and converts back to
     /// the same value.
     pub enum LogicalAddress(u16) {
-        /// Reserved by ISO/SAE: `0x0000`, `0x8000..=0xCFFF` and `0xF000..=0xFFFF`
-        else IsoSaeReserved(IsoSaeReservedAddress),
         /// Vehicle manufacturer specific: `0x0001..=0x0DFF` and `0x1000..=0x7FFF`
         VehicleManufacturerSpecific(VehicleManufacturerSpecificAddress) = 0x0001..=0x0DFF | 0x1000..=0x7FFF,
         /// External legislated diagnostic test equipment (OBD/WWH-OBD tester): `0x0E00..=0x0E7F`
@@ -21,6 +19,8 @@ range_enum! {
         IsoSaeFunctional(IsoSaeFunctionalAddress) = 0xE000..=0xE3FF,
         /// Vehicle manufacturer specific functional group address: `0xE400..=0xEFFF`
         VehicleManufacturerFunctional(VehicleManufacturerFunctionalAddress) = 0xE400..=0xEFFF,
+        /// Reserved by ISO/SAE: `0x0000`, `0x8000..=0xCFFF` and `0xF000..=0xFFFF`
+        else IsoSaeReserved(IsoSaeReservedAddress),
     }
 }
 
@@ -38,8 +38,9 @@ impl LogicalAddress {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use LogicalAddress as L;
+
+    use super::*;
 
     #[test]
     fn boundaries() {

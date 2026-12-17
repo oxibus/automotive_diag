@@ -16,10 +16,10 @@ range_enum! {
     pub enum FunctionalGroupIdentifierByte(u8) {
         /// A functional group defined by ISO 14229-1
         Standard(FunctionalGroupIdentifier),
-        /// Reserved by ISO/SAE: `0x00..=0x32`, `0x34..=0xCF`, `0xE0..=0xFD`, `0xFF`
-        else IsoSaeReserved(IsoSaeReservedFunctionalGroup),
         /// Legislative system groups: `0xD1..=0xDF`
         Legislative(LegislativeFunctionalGroup) = 0xD1..=0xDF,
+        /// Reserved by ISO/SAE: `0x00..=0x32`, `0x34..=0xCF`, `0xE0..=0xFD`, `0xFF`
+        else IsoSaeReserved(IsoSaeReservedFunctionalGroup),
     }
 }
 

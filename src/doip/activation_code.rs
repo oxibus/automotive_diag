@@ -7,10 +7,10 @@ range_enum! {
     pub enum ActivationCodeByte(u8) {
         /// A value defined by [`ActivationCode`]
         Standard(ActivationCode),
-        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
-        else IsoSaeReserved(IsoSaeReservedActivationCode),
         /// Vehicle manufacturer specific: `0xE0..=0xFE`
         VehicleManufacturerSpecific(VehicleManufacturerSpecificActivationCode) = 0xE0..=0xFE,
+        /// Reserved by ISO/SAE: all values that are neither defined nor in another range
+        else IsoSaeReserved(IsoSaeReservedActivationCode),
     }
 }
 python_test!(
