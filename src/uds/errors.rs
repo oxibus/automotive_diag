@@ -220,8 +220,8 @@ edition_enum! {
 
 #[cfg(test)]
 mod tests {
-    use crate::uds::iso2020::{UdsError, UdsErrorByte};
-    use crate::uds::{iso2006, iso2013};
+    use crate::uds2020::{UdsError, UdsErrorByte};
+    use crate::{uds2006, uds2013};
 
     #[test]
     fn new_variant_values() {
@@ -300,12 +300,12 @@ mod tests {
     #[test]
     fn editions() {
         // 2013 defines the same codes as 2006, so it is the same type.
-        let _: iso2013::UdsError = iso2006::UdsError::GeneralReject;
+        let _: uds2013::UdsError = uds2006::UdsError::GeneralReject;
 
-        assert!(iso2013::UdsError::from_repr(0x34).is_none());
+        assert!(uds2013::UdsError::from_repr(0x34).is_none());
         assert!(matches!(
-            iso2013::UdsErrorByte::from(0x34),
-            iso2013::UdsErrorByte::IsoSaeReserved(_)
+            uds2013::UdsErrorByte::from(0x34),
+            uds2013::UdsErrorByte::IsoSaeReserved(_)
         ));
         assert_eq!(
             UdsErrorByte::from(0x34),

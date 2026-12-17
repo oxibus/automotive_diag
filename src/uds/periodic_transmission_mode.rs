@@ -2,7 +2,7 @@ enum_wrapper!(uds, PeriodicTransmissionMode, PeriodicTransmissionModeByte);
 python_test!(uds, PeriodicTransmissionMode, SendAtSlowRate, StopSending);
 
 /// `transmissionMode` data-parameter for
-/// [`UdsCommand::ReadDataByPeriodicIdentifier`](crate::uds::iso2020::UdsCommand::ReadDataByPeriodicIdentifier)
+/// [`UdsCommand::ReadDataByPeriodicIdentifier`](crate::uds2020::UdsCommand::ReadDataByPeriodicIdentifier)
 #[repr(u8)]
 #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]

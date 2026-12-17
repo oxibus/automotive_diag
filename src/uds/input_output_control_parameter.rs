@@ -11,7 +11,7 @@ python_test!(
 );
 
 /// `inputOutputControlParameter` data-parameter for
-/// [`UdsCommand::InputOutputControlByIdentifier`](crate::uds::iso2020::UdsCommand::InputOutputControlByIdentifier)
+/// [`UdsCommand::InputOutputControlByIdentifier`](crate::uds2020::UdsCommand::InputOutputControlByIdentifier)
 #[repr(u8)]
 #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]

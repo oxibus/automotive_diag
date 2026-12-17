@@ -3,7 +3,7 @@ python_test!(uds, LinkControlModeIdentifier, Pc9600Baud, ProgrammingSetup);
 
 /// `linkControlModeIdentifier` values: the fixed baud rates (and programming setup) used with
 /// [`LinkControlType::VerifyModeTransitionWithFixedParameter`](crate::uds::LinkControlType::VerifyModeTransitionWithFixedParameter)
-/// in a [`UdsCommand::LinkControl`](crate::uds::iso2020::UdsCommand::LinkControl) request.
+/// in a [`UdsCommand::LinkControl`](crate::uds2020::UdsCommand::LinkControl) request.
 ///
 /// Defined in ISO 14229-1:2020 Annex B.3, Table B.3.
 ///

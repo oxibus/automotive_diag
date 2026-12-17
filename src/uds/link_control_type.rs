@@ -6,7 +6,7 @@ python_test!(
     TransitionMode
 );
 
-/// [`UdsCommand::LinkControl`](crate::uds::iso2020::UdsCommand::LinkControl) sub-function definitions
+/// [`UdsCommand::LinkControl`](crate::uds2020::UdsCommand::LinkControl) sub-function definitions
 ///
 /// The fixed baud-rate parameters used with [`Self::VerifyModeTransitionWithFixedParameter`]
 /// are defined by [`LinkControlModeIdentifier`](crate::uds::LinkControlModeIdentifier).

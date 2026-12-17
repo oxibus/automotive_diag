@@ -54,17 +54,18 @@ or an ISO 14229-1 range, such as `Periodic(u8)` or `VehicleManufacturerSpecific(
 ### ISO 14229-1 editions
 
 `UdsCommand`, `DtcSubFunction` and `UdsError` (and their `...Byte` types) differ between ISO 14229-1 editions,
-so each edition has its own types in `uds::iso2006`, `uds::iso2013` and `uds::iso2020`.
-Editions that define the same values share the type, e.g. `iso2013::UdsError` is the same as `iso2006::UdsError`.
+so each edition has its own types in the `uds2006`, `uds2013` and `uds2020` modules.
+Editions that define the same values share the type, e.g. `uds2013::UdsError` is the same as `uds2006::UdsError`.
 All other types do not differ between the editions that define them, and live directly in `uds`.
 If the edition is not known in advance, `uds::Edition::from_uds_version` identifies it from the value of
 DID `0xFF00` (`uds::DataIdentifier::UdsVersion`).
 
 ```rust
-use automotive_diag::uds::{iso2013, iso2020, Edition};
+use automotive_diag::uds::Edition;
+use automotive_diag::{uds2013, uds2020};
 
-assert!(iso2013::UdsCommand::from_repr(0x83).is_some()); // AccessTimingParameter
-assert!(iso2020::UdsCommand::from_repr(0x83).is_none()); // removed in 2020
+assert!(uds2013::UdsCommand::from_repr(0x83).is_some()); // AccessTimingParameter
+assert!(uds2020::UdsCommand::from_repr(0x83).is_none()); // removed in 2020
 assert_eq!(Edition::from_uds_version([3, 0, 0, 0]), Some(Edition::Iso2020));
 ```
 
@@ -72,8 +73,8 @@ assert_eq!(Edition::from_uds_version([3, 0, 0, 0]), Some(Edition::Iso2020));
 
 ```rust
 use automotive_diag::ByteWrapper::{Extended, Standard};
-use automotive_diag::uds::iso2020::UdsCommand::{DiagnosticSessionControl, ECUReset};
-use automotive_diag::uds::iso2020::UdsCommandByte;
+use automotive_diag::uds2020::UdsCommand::{DiagnosticSessionControl, ECUReset};
+use automotive_diag::uds2020::UdsCommandByte;
 
 /// Handle a single command byte on the ECU side
 fn handle_cmd_byte(cmd: u8) {

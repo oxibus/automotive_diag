@@ -1,4 +1,4 @@
-/// An edition of ISO 14229-1, to choose the matching module at runtime, e.g. [`iso2020`](crate::uds::iso2020).
+/// An edition of ISO 14229-1, to choose the matching module at runtime, e.g. [`uds2020`](crate::uds2020).
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

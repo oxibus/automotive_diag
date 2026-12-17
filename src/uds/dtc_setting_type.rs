@@ -1,7 +1,7 @@
 enum_wrapper!(uds, DtcSettingType, DtcSettingTypeByte);
 python_test!(uds, DtcSettingType, On, Off);
 
-/// [`UdsCommand::ControlDTCSetting`](crate::uds::iso2020::UdsCommand::ControlDTCSetting) sub-function definitions
+/// [`UdsCommand::ControlDTCSetting`](crate::uds2020::UdsCommand::ControlDTCSetting) sub-function definitions
 #[repr(u8)]
 #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]
