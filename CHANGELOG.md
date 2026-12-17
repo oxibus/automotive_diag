@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/oxibus/automotive_diag/compare/v0.3.0...v0.4.0) - 2026-12-17
+
+### Added
+
+- *(uds)* add memory and data format identifier types ([#120](https://github.com/oxibus/automotive_diag/pull/120))
+- *(uds)* [**breaking**] separate types per ISO 14229-1 edition ([#126](https://github.com/oxibus/automotive_diag/pull/126))
+- *(doip)* add logical address ranges and DoIP constants ([#119](https://github.com/oxibus/automotive_diag/pull/119))
+
+### Fixed
+
+- correct enum docs and unit symbols ([#127](https://github.com/oxibus/automotive_diag/pull/127))
+
+### Other
+
+- make `else` the last `range_enum!` variant ([#125](https://github.com/oxibus/automotive_diag/pull/125))
+
 ## [0.3.0](https://github.com/oxibus/automotive_diag/compare/v0.2.1...v0.3.0) - 2026-12-16
 
 ### Added
