@@ -11,7 +11,7 @@ edition_enum! {
     #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
     #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
     #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-    pub enum UdsError {
+    pub enum NegativeResponseCode {
         /// ECU rejected the request (No specific error)
         GeneralReject = 0x10,
         /// Service is not supported by the ECU
@@ -188,16 +188,16 @@ edition_enum! {
         ResourceTemporarilyNotAvailable = 0x94,
     }
     macros {
-        enum_impls!(UdsError, u8);
-        bin_proto_wrapper_test!(UdsError, UdsErrorByte);
-        python_test!(UdsError, GeneralReject, ServiceNotSupported);
+        enum_impls!(NegativeResponseCode, u8);
+        bin_proto_wrapper_test!(NegativeResponseCode, NegativeResponseCodeByte);
+        python_test!(NegativeResponseCode, GeneralReject, ServiceNotSupported);
     }
 
     range_enum! {
-        /// Any negative response code byte: either a [`UdsError`] defined by ISO 14229-1, or a value of one of its reserved or manufacturer specific ranges.
-        pub enum UdsErrorByte(u8) {
-            /// A value defined by [`UdsError`]
-            Standard(UdsError),
+        /// Any negative response code byte: either a [`NegativeResponseCode`] defined by ISO 14229-1, or a value of one of its reserved or manufacturer specific ranges.
+        pub enum NegativeResponseCodeByte(u8) {
+            /// A value defined by [`NegativeResponseCode`]
+            Standard(NegativeResponseCode),
             /// Vehicle manufacturer specific conditions not correct: `0xF0..=0xFE`
             VehicleManufacturerSpecificConditionsNotCorrect(VehicleManufacturerSpecificNrc) = 0xF0..=0xFE,
             /// Reserved by ISO/SAE: all values that are neither defined nor in another range
@@ -205,12 +205,12 @@ edition_enum! {
         }
     }
 
-    impl UdsError {
+    impl NegativeResponseCode {
         /// Returns `true` if `nrc` is in the range `0xF0..=0xFE`, which ISO 14229-1 (Table A.1) reserves for
         /// vehicle-manufacturer-specific "conditions not correct" codes.
         ///
-        /// Such codes have no ISO-defined meaning and are never represented by a `UdsError` variant;
-        /// they appear as [`UdsErrorByte::VehicleManufacturerSpecificConditionsNotCorrect`].
+        /// Such codes have no ISO-defined meaning and are never represented by a `NegativeResponseCode` variant;
+        /// they appear as [`NegativeResponseCodeByte::VehicleManufacturerSpecificConditionsNotCorrect`].
         #[must_use]
         pub const fn is_vehicle_manufacturer_specific(nrc: u8) -> bool {
             matches!(nrc, 0xF0..=0xFE)
@@ -220,67 +220,94 @@ edition_enum! {
 
 #[cfg(test)]
 mod tests {
-    use crate::uds2020::{UdsError, UdsErrorByte};
+    use crate::uds2020::{NegativeResponseCode, NegativeResponseCodeByte};
     use crate::{uds2006, uds2013};
 
     #[test]
     fn new_variant_values() {
-        assert_eq!(UdsError::AuthenticationRequired.to_repr(), 0x34);
-        assert_eq!(UdsError::SecureDataTransmissionRequired.to_repr(), 0x38);
-        assert_eq!(UdsError::SecureDataTransmissionNotAllowed.to_repr(), 0x39);
-        assert_eq!(UdsError::SecureDataVerificationFailed.to_repr(), 0x3A);
+        assert_eq!(NegativeResponseCode::AuthenticationRequired.to_repr(), 0x34);
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidTimePeriod.to_repr(),
+            NegativeResponseCode::SecureDataTransmissionRequired.to_repr(),
+            0x38
+        );
+        assert_eq!(
+            NegativeResponseCode::SecureDataTransmissionNotAllowed.to_repr(),
+            0x39
+        );
+        assert_eq!(
+            NegativeResponseCode::SecureDataVerificationFailed.to_repr(),
+            0x3A
+        );
+        assert_eq!(
+            NegativeResponseCode::CertificateVerificationFailedInvalidTimePeriod.to_repr(),
             0x50
         );
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidSignature.to_repr(),
+            NegativeResponseCode::CertificateVerificationFailedInvalidSignature.to_repr(),
             0x51
         );
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidChainOfTrust.to_repr(),
+            NegativeResponseCode::CertificateVerificationFailedInvalidChainOfTrust.to_repr(),
             0x52
         );
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidType.to_repr(),
+            NegativeResponseCode::CertificateVerificationFailedInvalidType.to_repr(),
             0x53
         );
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidFormat.to_repr(),
+            NegativeResponseCode::CertificateVerificationFailedInvalidFormat.to_repr(),
             0x54
         );
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidContent.to_repr(),
+            NegativeResponseCode::CertificateVerificationFailedInvalidContent.to_repr(),
             0x55
         );
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidScope.to_repr(),
+            NegativeResponseCode::CertificateVerificationFailedInvalidScope.to_repr(),
             0x56
         );
         assert_eq!(
-            UdsError::CertificateVerificationFailedInvalidCertificate.to_repr(),
+            NegativeResponseCode::CertificateVerificationFailedInvalidCertificate.to_repr(),
             0x57
         );
-        assert_eq!(UdsError::OwnershipVerificationFailed.to_repr(), 0x58);
-        assert_eq!(UdsError::ChallengeCalculationFailed.to_repr(), 0x59);
-        assert_eq!(UdsError::SettingAccessRightsFailed.to_repr(), 0x5A);
-        assert_eq!(UdsError::SessionKeyCreationDerivationFailed.to_repr(), 0x5B);
-        assert_eq!(UdsError::ConfigurationDataUsageFailed.to_repr(), 0x5C);
-        assert_eq!(UdsError::DeAuthenticationFailed.to_repr(), 0x5D);
-        assert_eq!(UdsError::ResourceTemporarilyNotAvailable.to_repr(), 0x94);
+        assert_eq!(
+            NegativeResponseCode::OwnershipVerificationFailed.to_repr(),
+            0x58
+        );
+        assert_eq!(
+            NegativeResponseCode::ChallengeCalculationFailed.to_repr(),
+            0x59
+        );
+        assert_eq!(
+            NegativeResponseCode::SettingAccessRightsFailed.to_repr(),
+            0x5A
+        );
+        assert_eq!(
+            NegativeResponseCode::SessionKeyCreationDerivationFailed.to_repr(),
+            0x5B
+        );
+        assert_eq!(
+            NegativeResponseCode::ConfigurationDataUsageFailed.to_repr(),
+            0x5C
+        );
+        assert_eq!(NegativeResponseCode::DeAuthenticationFailed.to_repr(), 0x5D);
+        assert_eq!(
+            NegativeResponseCode::ResourceTemporarilyNotAvailable.to_repr(),
+            0x94
+        );
     }
 
     #[test]
     fn unassigned_codes_are_not_variants() {
-        assert!(UdsError::try_from(0x00).is_err());
-        assert!(UdsError::try_from(0xF0).is_err());
+        assert!(NegativeResponseCode::try_from(0x00).is_err());
+        assert!(NegativeResponseCode::try_from(0xF0).is_err());
         assert!(matches!(
-            UdsErrorByte::from(0xF0),
-            UdsErrorByte::VehicleManufacturerSpecificConditionsNotCorrect(_)
+            NegativeResponseCodeByte::from(0xF0),
+            NegativeResponseCodeByte::VehicleManufacturerSpecificConditionsNotCorrect(_)
         ));
         for nrc in [0x3B, 0x4F, 0x5E, 0x8E, 0x95] {
             assert!(
-                UdsError::try_from(nrc).is_err(),
+                NegativeResponseCode::try_from(nrc).is_err(),
                 "{nrc:#04X} should not be a variant"
             );
         }
@@ -288,28 +315,36 @@ mod tests {
 
     #[test]
     fn vehicle_manufacturer_specific_range() {
-        assert!(UdsError::is_vehicle_manufacturer_specific(0xF0));
-        assert!(UdsError::is_vehicle_manufacturer_specific(0xF5));
-        assert!(UdsError::is_vehicle_manufacturer_specific(0xFE));
-        assert!(!UdsError::is_vehicle_manufacturer_specific(0xEF));
-        assert!(!UdsError::is_vehicle_manufacturer_specific(0xFF));
-        assert!(!UdsError::is_vehicle_manufacturer_specific(0x00));
-        assert!(!UdsError::is_vehicle_manufacturer_specific(0x78));
+        assert!(NegativeResponseCode::is_vehicle_manufacturer_specific(0xF0));
+        assert!(NegativeResponseCode::is_vehicle_manufacturer_specific(0xF5));
+        assert!(NegativeResponseCode::is_vehicle_manufacturer_specific(0xFE));
+        assert!(!NegativeResponseCode::is_vehicle_manufacturer_specific(
+            0xEF
+        ));
+        assert!(!NegativeResponseCode::is_vehicle_manufacturer_specific(
+            0xFF
+        ));
+        assert!(!NegativeResponseCode::is_vehicle_manufacturer_specific(
+            0x00
+        ));
+        assert!(!NegativeResponseCode::is_vehicle_manufacturer_specific(
+            0x78
+        ));
     }
 
     #[test]
     fn editions() {
         // 2013 defines the same codes as 2006, so it is the same type.
-        let _: uds2013::UdsError = uds2006::UdsError::GeneralReject;
+        let _: uds2013::NegativeResponseCode = uds2006::NegativeResponseCode::GeneralReject;
 
-        assert!(uds2013::UdsError::from_repr(0x34).is_none());
+        assert!(uds2013::NegativeResponseCode::from_repr(0x34).is_none());
         assert!(matches!(
-            uds2013::UdsErrorByte::from(0x34),
-            uds2013::UdsErrorByte::IsoSaeReserved(_)
+            uds2013::NegativeResponseCodeByte::from(0x34),
+            uds2013::NegativeResponseCodeByte::IsoSaeReserved(_)
         ));
         assert_eq!(
-            UdsErrorByte::from(0x34),
-            UdsErrorByte::Standard(UdsError::AuthenticationRequired)
+            NegativeResponseCodeByte::from(0x34),
+            NegativeResponseCodeByte::Standard(NegativeResponseCode::AuthenticationRequired)
         );
     }
 }

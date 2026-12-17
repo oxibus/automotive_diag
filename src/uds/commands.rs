@@ -35,7 +35,7 @@ edition_enum! {
         /// Makes the server(s) reset.
         ///
         /// See also [`crate::uds::ResetType`].
-        ECUReset = 0x11,
+        EcuReset = 0x11,
         /// Unlocks protected functionality of the server(s) via seed and key.
         ///
         /// See also [`crate::uds::SecurityOperation`].
@@ -51,7 +51,7 @@ edition_enum! {
         /// Turns DTC status updates on or off in the server.
         ///
         /// See also [`crate::uds::DtcSettingType`].
-        ControlDTCSetting = 0x85,
+        ControlDtcSetting = 0x85,
         /// Configures or controls event-triggered responses in the server.
         ResponseOnEvent = 0x86,
         /// Changes the baud rate of the communication link.
@@ -66,7 +66,7 @@ edition_enum! {
         ReadScalingDataByIdentifier = 0x24,
         /// Has the server send selected data periodically.
         ///
-        /// See also [`crate::uds::PeriodicTransmissionMode`].
+        /// See also [`crate::uds::TransmissionMode`].
         ReadDataByPeriodicIdentifier = 0x2A,
         /// Builds data identifiers at runtime, which `ReadDataByIdentifier` can then read.
         ///
@@ -81,7 +81,7 @@ edition_enum! {
         /// Queries stored diagnostic data from the server, such as DTCs and captured data.
         ///
         /// See also [`DtcSubFunction`].
-        ReadDTCInformation = 0x19,
+        ReadDtcInformation = 0x19,
         /// Overrides or controls a server-specific input or output.
         ///
         /// See also [`crate::uds::InputOutputControlParameter`].
@@ -122,7 +122,7 @@ edition_enum! {
     }
     macros {
         enum_wrapper!(UdsCommand, UdsCommandByte);
-        python_test!(UdsCommand, DiagnosticSessionControl, ECUReset);
+        python_test!(UdsCommand, DiagnosticSessionControl, EcuReset);
     }
 
     impl UdsCommand {
@@ -292,16 +292,16 @@ mod tests {
             for cmd in (0x00_u8..=0xFF).filter_map(C::from_repr) {
                 let expected = match cmd {
                     C::DiagnosticSessionControl
-                    | C::ECUReset
+                    | C::EcuReset
                     | C::SecurityAccess
                     | C::CommunicationControl
                     | C::TesterPresent
                     | C::$only
-                    | C::ControlDTCSetting
+                    | C::ControlDtcSetting
                     | C::ResponseOnEvent
                     | C::LinkControl
                     | C::DynamicallyDefineDataIdentifier
-                    | C::ReadDTCInformation
+                    | C::ReadDtcInformation
                     | C::RoutineControl => true,
                     C::SecuredDataTransmission
                     | C::ReadDataByIdentifier

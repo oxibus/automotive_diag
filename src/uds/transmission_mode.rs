@@ -1,5 +1,5 @@
-enum_wrapper!(uds, PeriodicTransmissionMode, PeriodicTransmissionModeByte);
-python_test!(uds, PeriodicTransmissionMode, SendAtSlowRate, StopSending);
+enum_wrapper!(uds, TransmissionMode, TransmissionModeByte);
+python_test!(uds, TransmissionMode, SendAtSlowRate, StopSending);
 
 /// `transmissionMode` data-parameter for
 /// [`UdsCommand::ReadDataByPeriodicIdentifier`](crate::uds2020::UdsCommand::ReadDataByPeriodicIdentifier)
@@ -12,7 +12,7 @@ python_test!(uds, PeriodicTransmissionMode, SendAtSlowRate, StopSending);
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
-pub enum PeriodicTransmissionMode {
+pub enum TransmissionMode {
     /// Requests periodic transmission at a slow, vehicle manufacturer-defined rate
     SendAtSlowRate = 0x01,
 

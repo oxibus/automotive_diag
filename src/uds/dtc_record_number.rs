@@ -1,4 +1,4 @@
-//! Record numbers used by [`ReportDTCInformation`](crate::uds2020::UdsCommand::ReadDTCInformation)
+//! Record numbers used by [`ReportDTCInformation`](crate::uds2020::UdsCommand::ReadDtcInformation)
 //! (ISO 14229-1:2020 11.3, `DTCSnapshotRecordNumber`, `DTCStoredDataRecordNumber`,
 //! `DTCExtDataRecordNumber` and their `UserDef` variants).
 //!

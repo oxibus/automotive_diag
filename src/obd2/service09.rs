@@ -19,9 +19,9 @@ pub enum Service09Pid {
     /// VIN
     Vin = 0x02,
     /// Calibration ID message count (Only for LIN)
-    CalibrationIDMsgCount = 0x03,
+    CalibrationIdMsgCount = 0x03,
     /// Calibration ID
-    CalibrationID = 0x04,
+    CalibrationId = 0x04,
     /// CVN message count (Only for LIN)
     CvnMsgCount = 0x05,
     /// CVN

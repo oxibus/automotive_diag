@@ -1269,20 +1269,20 @@ mod defmt_tests {
     #[test]
     #[cfg(feature = "uds")]
     fn standard_derived_delegates() {
-        use crate::uds2020::UdsCommand::ECUReset;
+        use crate::uds2020::UdsCommand::EcuReset;
 
         let _ = defmt::export::fetch_bytes();
-        defmt::export::fmt(&ECUReset);
+        defmt::export::fmt(&EcuReset);
         let direct = defmt::export::fetch_bytes();
 
         let base = idx();
         defmt::Format::format(
-            &ByteWrapper::Standard(ECUReset),
+            &ByteWrapper::Standard(EcuReset),
             defmt::export::make_formatter(),
         );
         let wrapped = defmt::export::fetch_bytes();
         let [a, b] = base.to_le_bytes();
-        // "{}" index, then the same tag index + variant data as formatting `ECUReset` directly
+        // "{}" index, then the same tag index + variant data as formatting `EcuReset` directly
         assert_eq!(wrapped[..2], [a, b]);
         assert_eq!(wrapped[4..], direct[2..]);
     }

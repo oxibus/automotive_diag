@@ -1,5 +1,5 @@
 enum_wrapper!(kwp2000, KwpCommand, KwpCommandByte);
-python_test!(kwp2000, KwpCommand, StartDiagnosticSession, ECUReset);
+python_test!(kwp2000, KwpCommand, StartDiagnosticSession, EcuReset);
 
 /// KWP Command Service IDs.
 ///
@@ -18,7 +18,7 @@ pub enum KwpCommand {
     /// Start or change ECU diagnostic session mode.
     StartDiagnosticSession = 0x10,
     /// Reset the ECU.
-    ECUReset = 0x11,
+    EcuReset = 0x11,
     /// Clears diagnostic information stored on the ECU.
     ClearDiagnosticInformation = 0x14,
     /// Reads snapshot data of DTCs stored on the ECU.
@@ -26,7 +26,7 @@ pub enum KwpCommand {
     /// Reads DTCs stored on the ECU.
     ReadDiagnosticTroubleCodesByStatus = 0x18,
     /// Reads ECU identification data.
-    ReadECUIdentification = 0x1A,
+    ReadEcuIdentification = 0x1A,
     /// Reads data from the ECU using a local identifier.
     ReadDataByLocalIdentifier = 0x21,
     /// Reads data from the ECU using a unique identifier.
@@ -56,6 +56,6 @@ pub enum KwpCommand {
     WriteMemoryByAddress = 0x3D,
     /// Tester present message.
     TesterPresent = 0x3E,
-    ControlDTCSettings = 0x85,
+    ControlDtcSettings = 0x85,
     ResponseOnEvent = 0x86,
 }

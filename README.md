@@ -53,9 +53,9 @@ or an ISO 14229-1 range, such as `Periodic(u8)` or `VehicleManufacturerSpecific(
 
 ### ISO 14229-1 editions
 
-`UdsCommand`, `DtcSubFunction` and `UdsError` (and their `...Byte` types) differ between ISO 14229-1 editions,
+`UdsCommand`, `DtcSubFunction` and `NegativeResponseCode` (and their `...Byte` types) differ between ISO 14229-1 editions,
 so each edition has its own types in the `uds2006`, `uds2013` and `uds2020` modules.
-Editions that define the same values share the type, e.g. `uds2013::UdsError` is the same as `uds2006::UdsError`.
+Editions that define the same values share the type, e.g. `uds2013::NegativeResponseCode` is the same as `uds2006::NegativeResponseCode`.
 All other types do not differ between the editions that define them, and live directly in `uds`.
 If the edition is not known in advance, `uds::Edition::from_uds_version` identifies it from the value of
 DID `0xFF00` (`uds::DataIdentifier::UdsVersion`).
@@ -73,7 +73,7 @@ assert_eq!(Edition::from_uds_version([3, 0, 0, 0]), Some(Edition::Iso2020));
 
 ```rust
 use automotive_diag::ByteWrapper::{Extended, Standard};
-use automotive_diag::uds2020::UdsCommand::{DiagnosticSessionControl, ECUReset};
+use automotive_diag::uds2020::UdsCommand::{DiagnosticSessionControl, EcuReset};
 use automotive_diag::uds2020::UdsCommandByte;
 
 /// Handle a single command byte on the ECU side
@@ -82,7 +82,7 @@ fn handle_cmd_byte(cmd: u8) {
         Standard(DiagnosticSessionControl) => {
             // handle_diag_session()
         }
-        Standard(ECUReset) => {
+        Standard(EcuReset) => {
             // handle_ecu_reset()
         }
         Extended(0x42) => {
