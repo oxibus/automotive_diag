@@ -31,8 +31,8 @@ mod tests {
     #[test]
     #[cfg(feature = "uds")]
     fn spot_test() {
-        use crate::uds::UdsCommand::ECUReset;
-        use crate::uds::{UdsCommand, UdsCommandByte};
+        use crate::uds::iso2020::UdsCommand::ECUReset;
+        use crate::uds::iso2020::{UdsCommand, UdsCommandByte};
         use crate::ByteWrapper::{Extended, Standard};
 
         assert_eq!(UdsCommandByte::from(0x11), Standard(ECUReset));

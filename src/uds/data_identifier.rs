@@ -542,6 +542,20 @@ mod tests {
 
     #[test]
     #[cfg(feature = "std")]
+    fn hash() {
+        use std::hash::BuildHasher as _;
+
+        let state = std::hash::RandomState::new();
+        for did in 0..=u16::MAX {
+            assert_eq!(
+                state.hash_one(did),
+                state.hash_one(DataIdentifierWord::from(did))
+            );
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "std")]
     fn debug_all_variants() {
         let mut names = std::collections::BTreeSet::new();
         for (did, expected) in VARIANTS {
@@ -584,6 +598,10 @@ mod tests {
         // `DataIdentifier` is a derived 3-byte encoding (tag index + variant index)
         let direct = defmt_bytes(&DataIdentifier::Vin);
         assert_eq!(3, direct.len());
+        let _ = defmt::export::fetch_bytes();
+        defmt::Format::format(&DataIdentifier::Vin, defmt::export::make_formatter());
+        let formatted = defmt::export::fetch_bytes();
+        assert!(formatted.ends_with(&direct[2..]), "{formatted:?}");
         // `Standard` nests it: outer tag index + variant index, then the same encoding
         let wrapped = defmt_bytes(&DataIdentifierWord::from(0xF190));
         assert!(wrapped.ends_with(&direct[2..]), "{wrapped:?}");

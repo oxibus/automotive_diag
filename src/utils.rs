@@ -74,14 +74,101 @@ where
 
 /// For a byte enum, generate `TryFrom<u8> -> $enum_name`, `From<$enum_name> -> u8`, and `ByteWrapper` alias with conversions
 macro_rules! enum_wrapper {
-    ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
-        enum_impls!($ns, $enum_name, u8);
-        enum_byte_wrapper!($ns, $enum_name, $enum_wrapper);
-        bin_proto_wrapper_test!($ns, $enum_name, $enum_wrapper);
+    ($($ns:ident)::+, $enum_name:tt, $enum_wrapper:tt) => {
+        enum_impls!($($ns)::+, $enum_name, u8);
+        enum_byte_wrapper!($($ns)::+, $enum_name, $enum_wrapper);
+        bin_proto_wrapper_test!($($ns)::+, $enum_name, $enum_wrapper);
     };
-    ($ns:tt, $enum_name:tt, $enum_wrapper:tt, display = $($arg:tt)*) => {
-        enum_wrapper!($ns, $enum_name, $enum_wrapper);
+    ($($ns:ident)::+, $enum_name:tt, $enum_wrapper:tt, display = $($arg:tt)*) => {
+        enum_wrapper!($($ns)::+, $enum_name, $enum_wrapper);
         assert_display_hash!($enum_name, $($arg)*);
+    };
+}
+
+/// Generate one independent enum per ISO 14229-1 edition from a single definition. Each edition
+/// gets the common variants plus the variants of its groups, in an `iso2006`, `iso2013` or
+/// `iso2020` sub-module of the calling file, which `uds::iso2006` etc. re-export.
+/// If `since2013` is empty, 2013 defines the same values as 2006, and re-exports its type.
+///
+/// ```ignore
+/// edition_enum! {
+///     /// Docs and attributes are copied to each edition
+///     #[repr(u8)]
+///     pub enum Name {
+///         Common = 0x10,
+///     }
+///     until2013 { Removed = 0x83, }  // 2006 and 2013
+///     since2013 { Added = 0x38, }    // 2013 and 2020
+///     since2020 { Newest = 0x29, }   // 2020
+///     // Macros called in each edition module, with `uds::isoNNNN` prepended to their arguments
+///     macros { enum_wrapper!(Name, NameByte); }
+///     // Any other items are repeated in each edition module
+///     impl Name {}
+/// }
+/// ```
+#[cfg(feature = "uds")]
+macro_rules! edition_enum {
+    (@define $ed:ident [$($enum:tt)*] macros { $($mac:ident!($($args:tt)*);)* } $($item:item)*) => {
+        pub(super) mod $ed {
+            #[allow(clippy::wildcard_imports, unused_imports)]
+            use super::*;
+            // Doc links resolve to the other types of the same edition, e.g. `UdsCommand`.
+            #[cfg(doc)]
+            #[allow(clippy::wildcard_imports)]
+            use crate::uds::$ed::*;
+
+            $($enum)*
+            $( $mac!(uds::$ed, $($args)*); )*
+            $($item)*
+        }
+    };
+
+    // 2013 defines the same values as 2006
+    (
+        $(#[$meta:meta])* pub enum $name:ident { $($common:tt)* }
+        until2013 { $($until2013:tt)* }
+        since2013 {}
+        since2020 { $($since2020:tt)* }
+        $($rest:tt)*
+    ) => {
+        edition_enum!(@define iso2006 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* }] $($rest)*);
+        pub(super) mod iso2013 {
+            pub use super::iso2006::*;
+        }
+        edition_enum!(@define iso2020 [$(#[$meta])* pub enum $name { $($common)* $($since2020)* }] $($rest)*);
+    };
+
+    (
+        $(#[$meta:meta])* pub enum $name:ident { $($common:tt)* }
+        until2013 { $($until2013:tt)* }
+        since2013 { $($since2013:tt)* }
+        since2020 { $($since2020:tt)* }
+        $($rest:tt)*
+    ) => {
+        edition_enum!(@define iso2006 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* }] $($rest)*);
+        edition_enum!(@define iso2013 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* $($since2013)* }] $($rest)*);
+        edition_enum!(@define iso2020 [$(#[$meta])* pub enum $name { $($common)* $($since2013)* $($since2020)* }] $($rest)*);
+    };
+}
+
+/// Assert the display hashes of the editions of an [`edition_enum!`], like [`assert_display_hash!`].
+#[cfg(feature = "uds")]
+macro_rules! edition_display_hash {
+    ($name:ident, $($arg:tt)*) => {
+        #[cfg(all(test, feature = "std", feature = "iter", feature = "display"))]
+        mod display_hash_tests {
+            use crate::utils::calc_display_hash;
+
+            #[test]
+            fn test_display_hash() {
+                let hashes = [
+                    calc_display_hash::<super::iso2006::$name>(),
+                    calc_display_hash::<super::iso2013::$name>(),
+                    calc_display_hash::<super::iso2020::$name>(),
+                ];
+                insta::assert_snapshot!(format!("{hashes:?}"), $($arg)*);
+            }
+        }
     };
 }
 
@@ -340,8 +427,8 @@ except TypeError:
 /// Generate `const fn to_repr()`, `TryFrom<$typ>` and `From<$enum_name>` implementations
 /// for a given `#[repr($typ)]` enum
 macro_rules! enum_impls {
-    ($ns:tt, $enum_name:tt, $typ:ty) => {
-        impl $crate::$ns::$enum_name {
+    ($($ns:ident)::+, $enum_name:tt, $typ:ty) => {
+        impl $crate::$($ns)::+::$enum_name {
             #[doc = concat!("Returns the `", stringify!($typ), "` wire value of this variant.")]
             #[must_use]
             #[allow(clippy::as_conversions)] // the only allowed `as`: a `#[repr($typ)]` enum to its own repr
@@ -350,34 +437,34 @@ macro_rules! enum_impls {
             }
         }
 
-        impl TryFrom<$typ> for $crate::$ns::$enum_name {
+        impl TryFrom<$typ> for $crate::$($ns)::+::$enum_name {
             type Error = &'static str;
             fn try_from(value: $typ) -> Result<Self, Self::Error> {
-                $crate::$ns::$enum_name::from_repr(value)
+                $crate::$($ns)::+::$enum_name::from_repr(value)
                     .ok_or(concat!("bad ", stringify!($enum_name)))
             }
         }
 
-        impl From<$crate::$ns::$enum_name> for $typ {
-            fn from(value: $crate::$ns::$enum_name) -> Self {
+        impl From<$crate::$($ns)::+::$enum_name> for $typ {
+            fn from(value: $crate::$($ns)::+::$enum_name) -> Self {
                 value.to_repr()
             }
         }
 
-        enum_impls!(@tests $ns, $enum_name, $typ);
+        enum_impls!(@tests $($ns)::+, $enum_name, $typ);
     };
 
-    (@tests $ns:tt, $enum_name:tt, $typ:ty) => {
+    (@tests $($ns:ident)::+, $enum_name:tt, $typ:ty) => {
         #[cfg(test)]
         mod enum_impls_tests {
             #[test]
             fn test_try_from() {
                 for value in <$typ>::MIN..=<$typ>::MAX {
-                    if let Ok(v) = $crate::$ns::$enum_name::try_from(value) {
+                    if let Ok(v) = $crate::$($ns)::+::$enum_name::try_from(value) {
                         let enc: $typ = v.into();
                         assert_eq!(value, enc, "{value:#04X} → {v:?} → {enc:#04X}");
                         assert_eq!(
-                            $crate::$ns::$enum_name::from_repr(value).unwrap(),
+                            $crate::$($ns)::+::$enum_name::from_repr(value).unwrap(),
                             v,
                             "{value:#04X} → {v:?}"
                         );
@@ -390,10 +477,10 @@ macro_rules! enum_impls {
             fn test_iter() {
                 use ::strum::IntoEnumIterator as _;
 
-                assert_ne!(0, $crate::$ns::$enum_name::iter().count());
-                for value in $crate::$ns::$enum_name::iter() {
+                assert_ne!(0, $crate::$($ns)::+::$enum_name::iter().count());
+                for value in $crate::$($ns)::+::$enum_name::iter() {
                     let enc: $typ = value.into();
-                    assert_eq!(value, $crate::$ns::$enum_name::try_from(enc).unwrap());
+                    assert_eq!(value, $crate::$($ns)::+::$enum_name::try_from(enc).unwrap());
                 }
             }
         }
@@ -402,21 +489,21 @@ macro_rules! enum_impls {
 
 /// Generate `ByteWrapper` alias and conversions for a given enum
 macro_rules! enum_byte_wrapper {
-    ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
+    ($($ns:ident)::+, $enum_name:tt, $enum_wrapper:tt) => {
         #[doc = concat!("Store a single byte, either as a `Standard(", stringify!($enum_name), ")`, or as an `Extended(u8)`.")]
         pub type $enum_wrapper = $crate::ByteWrapper<$enum_name>;
 
-        impl From<$crate::$ns::$enum_name> for $crate::$ns::$enum_wrapper {
-            fn from(value: $crate::$ns::$enum_name) -> Self {
+        impl From<$crate::$($ns)::+::$enum_name> for $crate::$($ns)::+::$enum_wrapper {
+            fn from(value: $crate::$($ns)::+::$enum_name) -> Self {
                 Self::Standard(value)
             }
         }
 
         // Implementing it as part of the macro because from_repr is not part of a trait
         // https://github.com/Peternator7/strum/issues/251
-        impl From<u8> for $crate::ByteWrapper<$crate::$ns::$enum_name> {
+        impl From<u8> for $crate::ByteWrapper<$crate::$($ns)::+::$enum_name> {
             fn from(value: u8) -> Self {
-                match $crate::$ns::$enum_name::from_repr(value) {
+                match $crate::$($ns)::+::$enum_name::from_repr(value) {
                     Some(v) => $crate::ByteWrapper::Standard(v),
                     None => $crate::ByteWrapper::Extended(value),
                 }
@@ -429,7 +516,7 @@ macro_rules! enum_byte_wrapper {
             #[allow(non_snake_case)]
             fn test_from() {
                 for value in 0x00_u8..=0xFF {
-                    let v = $crate::$ns::$enum_wrapper::from(value);
+                    let v = $crate::$($ns)::+::$enum_wrapper::from(value);
                     let enc: u8 = v.into();
                     assert_eq!(value, enc, "Wrapped {value:#04X} → {v:?} → {enc:#04X}");
                 }
@@ -440,8 +527,8 @@ macro_rules! enum_byte_wrapper {
 
 /// Generates a python wrapper test
 macro_rules! python_test {
-    ($ns:ident, $enum_name:ident, $val1:ident) => {
-        python_test!($ns, $enum_name, $val1, $val1 =>
+    ($($ns:ident)::+, $enum_name:ident, $val1:ident) => {
+        python_test!($($ns)::+, $enum_name, $val1, $val1 =>
             format!(r"
 assert a == enm.{}
 assert a == b
@@ -450,8 +537,8 @@ assert repr(a) == repr(b)
 ", stringify!($val1)));
     };
 
-    ($ns:ident, $enum_name:ident, $val1:ident, $val2:ident) => {
-        python_test!($ns, $enum_name, $val1, $val2 =>
+    ($($ns:ident)::+, $enum_name:ident, $val1:ident, $val2:ident) => {
+        python_test!($($ns)::+, $enum_name, $val1, $val2 =>
             format!(r"
 assert a == enm.{}
 assert b == enm.{}
@@ -470,7 +557,7 @@ except TypeError:
 ", stringify!($val1), stringify!($val2)));
     };
 
-    ($ns:ident, $enum_name:ident, $val1:ident, $val2:ident => $code:expr) => {
+    ($($ns:ident)::+, $enum_name:ident, $val1:ident, $val2:ident => $code:expr) => {
         #[cfg(all(test, feature = "pyo3"))]
         mod enum_python_tests {
             use pyo3::{Py, Python};
@@ -479,9 +566,9 @@ except TypeError:
             fn test_py() {
                 Python::initialize();
                 Python::attach(|py| {
-                    let a = Py::new(py, $crate::$ns::$enum_name::$val1).unwrap();
-                    let b = Py::new(py, $crate::$ns::$enum_name::$val2).unwrap();
-                    let enm = py.get_type::<$crate::$ns::$enum_name>();
+                    let a = Py::new(py, $crate::$($ns)::+::$enum_name::$val1).unwrap();
+                    let b = Py::new(py, $crate::$($ns)::+::$enum_name::$val2).unwrap();
+                    let enm = py.get_type::<$crate::$($ns)::+::$enum_name>();
                     pyo3::py_run!(py, a b enm, &$code)
                 })
             }
@@ -495,7 +582,7 @@ except TypeError:
 
                 Python::initialize();
                 Python::attach(|py| {
-                    let a = Py::new(py, $crate::$ns::$enum_name::$val1).unwrap();
+                    let a = Py::new(py, $crate::$($ns)::+::$enum_name::$val1).unwrap();
                     let a = a.bind(py);
                     let guard = a.borrow_mut();
                     for method in ["__int__", "__repr__"] {
@@ -542,7 +629,7 @@ macro_rules! assert_display_hash {
 
 /// Generate a `bin-proto` roundtrip test for a given enum wrapper
 macro_rules! bin_proto_wrapper_test {
-    ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
+    ($($ns:ident)::+, $enum_name:tt, $enum_wrapper:tt) => {
         #[cfg(all(test, feature = "bin-proto"))]
         mod bin_proto_tests {
             #[test]
@@ -552,7 +639,7 @@ macro_rules! bin_proto_wrapper_test {
                     assert_eq!(
                         1,
                         bin_proto::BitEncodeExt::encode_bytes_buf::<bin_proto::BigEndian>(
-                            &$crate::$ns::$enum_wrapper::from(byte),
+                            &$crate::$($ns)::+::$enum_wrapper::from(byte),
                             &mut buf,
                         )
                         .unwrap()
@@ -565,13 +652,19 @@ macro_rules! bin_proto_wrapper_test {
             fn test_decode() {
                 for byte in 0x00u8..=0xFF {
                     assert_eq!(
-                        $crate::$ns::$enum_wrapper::from(byte),
-                        <$crate::$ns::$enum_wrapper as bin_proto::BitDecodeExt>::decode_all_bytes::<
+                        $crate::$($ns)::+::$enum_wrapper::from(byte),
+                        <$crate::$($ns)::+::$enum_wrapper as bin_proto::BitDecodeExt>::decode_all_bytes::<
                             bin_proto::BigEndian,
                         >(&[byte])
                         .unwrap()
                     );
                 }
+                assert!(
+                    <$crate::$($ns)::+::$enum_wrapper as bin_proto::BitDecodeExt>::decode_all_bytes::<
+                        bin_proto::BigEndian,
+                    >(&[])
+                    .is_err()
+                );
             }
         }
     };
@@ -580,7 +673,7 @@ macro_rules! bin_proto_wrapper_test {
 /// Generate a `bin-proto` roundtrip test for a given `u16` enum wrapper
 #[cfg(any(feature = "uds", feature = "doip"))]
 macro_rules! bin_proto_word_wrapper_test {
-    ($ns:tt, $enum_name:tt, $enum_wrapper:tt) => {
+    ($($ns:ident)::+, $enum_name:tt, $enum_wrapper:tt) => {
         #[cfg(all(test, feature = "bin-proto"))]
         mod bin_proto_word_tests {
             #[test]
@@ -590,7 +683,7 @@ macro_rules! bin_proto_word_wrapper_test {
                     assert_eq!(
                         2,
                         bin_proto::BitEncodeExt::encode_bytes_buf::<bin_proto::BigEndian>(
-                            &$crate::$ns::$enum_wrapper::from(word),
+                            &$crate::$($ns)::+::$enum_wrapper::from(word),
                             &mut buf,
                         )
                         .unwrap()
@@ -603,8 +696,8 @@ macro_rules! bin_proto_word_wrapper_test {
             fn test_decode() {
                 for word in 0x0000u16..=0xFFFF {
                     assert_eq!(
-                        $crate::$ns::$enum_wrapper::from(word),
-                        <$crate::$ns::$enum_wrapper as bin_proto::BitDecodeExt>::decode_all_bytes::<
+                        $crate::$($ns)::+::$enum_wrapper::from(word),
+                        <$crate::$($ns)::+::$enum_wrapper as bin_proto::BitDecodeExt>::decode_all_bytes::<
                             bin_proto::BigEndian,
                         >(&word.to_be_bytes())
                         .unwrap(),
@@ -1048,6 +1141,16 @@ macro_rules! range_enum {
 
             #[test]
             #[cfg(feature = "std")]
+            fn hash() {
+                let state = std::hash::RandomState::new();
+                for value in <$typ>::MIN..=<$typ>::MAX {
+                    use std::hash::BuildHasher as _;
+                    assert_eq!(state.hash_one(value), state.hash_one($name::from(value)));
+                }
+            }
+
+            #[test]
+            #[cfg(feature = "std")]
             fn debug() {
                 for value in <$typ>::MIN..=<$typ>::MAX {
                     let wrapped = $name::from(value);
@@ -1094,6 +1197,7 @@ macro_rules! range_enum {
                         assert_eq!(v, serde_json::from_str(&json).unwrap());
                     }
                 }
+                assert!(serde_json::from_str::<$else_ty>("\"x\"").is_err());
             }
         }
     };
@@ -1165,7 +1269,7 @@ mod defmt_tests {
     #[test]
     #[cfg(feature = "uds")]
     fn standard_derived_delegates() {
-        use crate::uds::UdsCommand::ECUReset;
+        use crate::uds::iso2020::UdsCommand::ECUReset;
 
         let _ = defmt::export::fetch_bytes();
         defmt::export::fmt(&ECUReset);

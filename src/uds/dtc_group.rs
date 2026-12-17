@@ -75,7 +75,7 @@ range_type!(
 );
 
 /// A 3-byte `groupOfDTC`, as used by
-/// [`UdsCommand::ClearDiagnosticInformation`](crate::uds::UdsCommand::ClearDiagnosticInformation).
+/// [`UdsCommand::ClearDiagnosticInformation`](crate::uds::iso2020::UdsCommand::ClearDiagnosticInformation).
 ///
 /// Defined in ISO 14229-1:2020 Annex D.1, Table D.1. Every 24-bit value maps to exactly one variant,
 /// and converts back to the same value. Values are ordered by their numeric value.
@@ -344,6 +344,8 @@ mod tests {
     #[test]
     fn ordering_and_conversions() {
         let vms = VehicleManufacturerSpecificDtcGroup::new(0x12_3456).unwrap();
+        let reserved = IsoSaeReservedDtcGroup::new(0x12).unwrap();
+        assert_eq!(DtcGroup::IsoSaeReserved(reserved), DtcGroup::from(reserved));
         assert_eq!(
             DtcGroup::VehicleManufacturerSpecific(vms),
             DtcGroup::from(vms)
@@ -377,6 +379,14 @@ mod tests {
             );
             assert!(!defmt::export::fetch_bytes().is_empty(), "{value:#08X}");
         }
+        // A range type sends only its raw `u32` value
+        let _ = defmt::export::fetch_bytes();
+        defmt::export::fmt(&VehicleManufacturerSpecificDtcGroup::new(0x12_3456).unwrap());
+        let bytes = defmt::export::fetch_bytes();
+        assert!(
+            bytes.windows(4).any(|w| w == [0x56, 0x34, 0x12, 0]),
+            "{bytes:?}"
+        );
     }
 
     #[test]
@@ -391,6 +401,7 @@ mod tests {
             serde_json::from_str("16777011").unwrap()
         );
         assert!(serde_json::from_str::<DtcGroup>("16777216").is_err());
+        assert!(serde_json::from_str::<DtcGroup>("\"x\"").is_err());
     }
 
     #[test]
@@ -413,5 +424,10 @@ mod tests {
                 DtcGroup::decode_all_bytes::<bin_proto::LittleEndian>(&buf).unwrap()
             );
         }
+        let group = DtcGroup::EMISSIONS;
+        assert!(group
+            .encode_bytes_buf::<bin_proto::LittleEndian>(&mut [0; 2])
+            .is_err());
+        assert!(DtcGroup::decode_all_bytes::<bin_proto::LittleEndian>(&[0; 2]).is_err());
     }
 }

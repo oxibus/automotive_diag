@@ -2,7 +2,7 @@ enum_wrapper!(uds, DtcFormatIdentifier, DtcFormatIdentifierByte, display = @"865
 python_test!(uds, DtcFormatIdentifier, SaeJ2012DaFormat00, Iso14229Format);
 
 /// `DTCFormatIdentifier` values reported in
-/// [`UdsCommand::ReadDTCInformation`](crate::uds::UdsCommand::ReadDTCInformation) responses.
+/// [`UdsCommand::ReadDTCInformation`](crate::uds::iso2020::UdsCommand::ReadDTCInformation) responses.
 ///
 /// Defined in ISO 14229-1:2020 Annex D.4, Table D.14.
 #[repr(u8)]

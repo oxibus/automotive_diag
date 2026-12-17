@@ -192,6 +192,7 @@ mod tests {
         );
         assert!(Scaling::decode_all_bytes::<BigEndian>(&[0x10]).is_err());
         assert!(Scaling::decode_all_bytes::<BigEndian>(&[0x41]).is_err());
+        assert!(Scaling::decode_all_bytes::<BigEndian>(&[]).is_err());
     }
 
     #[test]

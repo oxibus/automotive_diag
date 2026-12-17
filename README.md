@@ -10,7 +10,7 @@
 
 Low-level `no_std` structs and enums for road-vehicle diagnostic protocols:
 
-* [UDS](https://en.wikipedia.org/wiki/Unified_Diagnostic_Services) – Unified Diagnostic Services (ISO 14229-1)
+* [UDS](https://en.wikipedia.org/wiki/Unified_Diagnostic_Services) – Unified Diagnostic Services (ISO 14229-1, editions 2006, 2013 and 2020)
 * [KWP2000](https://en.wikipedia.org/wiki/Keyword_Protocol_2000) – Keyword Protocol 2000 (ISO 14230)
 * [OBD-II](https://en.wikipedia.org/wiki/On-board_diagnostics) – On-board diagnostics (ISO 9141)
 * [DoIP](https://automotivevehicletesting.com/vehicle-diagnostics/doip/) – Diagnostics over IP (ISO 13400)
@@ -51,12 +51,29 @@ Examples: `doip::PayloadTypeWord`, `uds::DtcGroup`, `uds::FormulaIdentifierByte`
 `uds::DataIdentifierWord` maps every 16-bit data identifier to either a standard `uds::DataIdentifier`
 or an ISO 14229-1 range, such as `Periodic(u8)` or `VehicleManufacturerSpecific(...)`.
 
+### ISO 14229-1 editions
+
+`UdsCommand`, `DtcSubFunction` and `UdsError` (and their `...Byte` types) differ between ISO 14229-1 editions,
+so each edition has its own types in `uds::iso2006`, `uds::iso2013` and `uds::iso2020`.
+Editions that define the same values share the type, e.g. `iso2013::UdsError` is the same as `iso2006::UdsError`.
+All other types do not differ between the editions that define them, and live directly in `uds`.
+If the edition is not known in advance, `uds::Edition::from_uds_version` identifies it from the value of
+DID `0xFF00` (`uds::DataIdentifier::UdsVersion`).
+
+```rust
+use automotive_diag::uds::{iso2013, iso2020, Edition};
+
+assert!(iso2013::UdsCommand::from_repr(0x83).is_some()); // AccessTimingParameter
+assert!(iso2020::UdsCommand::from_repr(0x83).is_none()); // removed in 2020
+assert_eq!(Edition::from_uds_version([3, 0, 0, 0]), Some(Edition::Iso2020));
+```
+
 ### Example
 
 ```rust
 use automotive_diag::ByteWrapper::{Extended, Standard};
-use automotive_diag::uds::UdsCommand::{DiagnosticSessionControl, ECUReset};
-use automotive_diag::uds::UdsCommandByte;
+use automotive_diag::uds::iso2020::UdsCommand::{DiagnosticSessionControl, ECUReset};
+use automotive_diag::uds::iso2020::UdsCommandByte;
 
 /// Handle a single command byte on the ECU side
 fn handle_cmd_byte(cmd: u8) {
@@ -81,6 +98,7 @@ fn handle_cmd_byte(cmd: u8) {
 
 Most enums are `#[non_exhaustive]`, so future ISO revisions can add values without a breaking change.
 Always include a wildcard `_` arm when matching on them, directly or inside `Standard(..)`.
+The per-edition enums are the exception: a published edition does not change, so they are exhaustive.
 
 ## Development
 
