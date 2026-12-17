@@ -96,11 +96,11 @@ edition_enum! {
 
 #[cfg(test)]
 mod tests {
-    use crate::uds::{iso2006, iso2013, iso2020};
+    use crate::{uds2006, uds2013, uds2020};
 
     #[test]
     fn new_variant_values() {
-        use iso2020::DtcSubFunction as F;
+        use uds2020::DtcSubFunction as F;
 
         assert_eq!(F::ReportDtcExtendedDataRecordByRecordNumber.to_repr(), 0x16);
         assert_eq!(F::ReportUserDefMemoryDtcByStatusMask.to_repr(), 0x17);
@@ -123,21 +123,21 @@ mod tests {
 
     #[test]
     fn unassigned_codes_are_not_variants() {
-        assert!(iso2020::DtcSubFunction::try_from(0x1B).is_err());
-        assert!(iso2020::DtcSubFunction::try_from(0x57).is_err());
+        assert!(uds2020::DtcSubFunction::try_from(0x1B).is_err());
+        assert!(uds2020::DtcSubFunction::try_from(0x57).is_err());
     }
 
     #[test]
     fn editions() {
         // Removed in 2020
-        assert!(iso2006::DtcSubFunction::from_repr(0x0F).is_some());
-        assert!(iso2013::DtcSubFunction::from_repr(0x0F).is_some());
-        assert!(iso2020::DtcSubFunction::from_repr(0x0F).is_none());
+        assert!(uds2006::DtcSubFunction::from_repr(0x0F).is_some());
+        assert!(uds2013::DtcSubFunction::from_repr(0x0F).is_some());
+        assert!(uds2020::DtcSubFunction::from_repr(0x0F).is_none());
         // Added in 2013
-        assert!(iso2006::DtcSubFunction::from_repr(0x42).is_none());
-        assert!(iso2013::DtcSubFunction::from_repr(0x42).is_some());
+        assert!(uds2006::DtcSubFunction::from_repr(0x42).is_none());
+        assert!(uds2013::DtcSubFunction::from_repr(0x42).is_some());
         // Added in 2020
-        assert!(iso2013::DtcSubFunction::from_repr(0x56).is_none());
-        assert!(iso2020::DtcSubFunction::from_repr(0x56).is_some());
+        assert!(uds2013::DtcSubFunction::from_repr(0x56).is_none());
+        assert!(uds2020::DtcSubFunction::from_repr(0x56).is_some());
     }
 }

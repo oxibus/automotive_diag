@@ -13,7 +13,7 @@ pub const SUB_FUNCTION_VALUE_MASK: u8 = 0x7F;
 /// `ResponseOnEvent` additionally uses bit 6 of the value as `storageState`, so for that service
 /// the value returned by [`SubFunctionByte::value`] still contains that bit.
 ///
-/// [`UdsCommand::has_sub_function`]: crate::uds::iso2020::UdsCommand::has_sub_function
+/// [`UdsCommand::has_sub_function`]: crate::uds2020::UdsCommand::has_sub_function
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(

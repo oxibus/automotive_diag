@@ -174,19 +174,19 @@ edition_enum! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::uds::{iso2006, iso2013, iso2020};
+    use crate::{uds2006, uds2013, uds2020};
 
     #[cfg(feature = "serde")]
     #[derive(serde::Serialize, serde::Deserialize)]
     struct TestStruct {
-        command: iso2020::UdsCommand,
-        command_byte: iso2020::UdsCommandByte,
+        command: uds2020::UdsCommand,
+        command_byte: uds2020::UdsCommandByte,
     }
 
     #[cfg(feature = "serde")]
     #[test]
     fn test_serde() {
-        use iso2020::{UdsCommand, UdsCommandByte};
+        use uds2020::{UdsCommand, UdsCommandByte};
 
         let test = TestStruct {
             command: UdsCommand::DiagnosticSessionControl,
@@ -207,30 +207,30 @@ mod tests {
 
     #[test]
     fn editions() {
-        use iso2013::UdsCommand::{AccessTimingParameter, RequestFileTransfer};
-        use iso2020::UdsCommand::Authentication;
+        use uds2013::UdsCommand::{AccessTimingParameter, RequestFileTransfer};
+        use uds2020::UdsCommand::Authentication;
 
         assert_eq!(AccessTimingParameter.to_repr(), 0x83);
         assert_eq!(
-            iso2013::UdsCommandByte::from(0x83),
-            iso2013::UdsCommandByte::Standard(AccessTimingParameter)
+            uds2013::UdsCommandByte::from(0x83),
+            uds2013::UdsCommandByte::Standard(AccessTimingParameter)
         );
-        assert!(iso2006::UdsCommand::from_repr(0x83).is_some());
+        assert!(uds2006::UdsCommand::from_repr(0x83).is_some());
         assert_eq!(
-            iso2020::UdsCommandByte::from(0x83),
-            iso2020::UdsCommandByte::Extended(0x83)
+            uds2020::UdsCommandByte::from(0x83),
+            uds2020::UdsCommandByte::Extended(0x83)
         );
 
         assert_eq!(RequestFileTransfer.to_repr(), 0x38);
-        assert!(iso2006::UdsCommand::from_repr(0x38).is_none());
-        assert!(iso2013::UdsCommand::from_repr(0x38).is_some());
-        assert!(iso2020::UdsCommand::from_repr(0x38).is_some());
+        assert!(uds2006::UdsCommand::from_repr(0x38).is_none());
+        assert!(uds2013::UdsCommand::from_repr(0x38).is_some());
+        assert!(uds2020::UdsCommand::from_repr(0x38).is_some());
 
         assert_eq!(Authentication.to_repr(), 0x29);
-        assert!(iso2013::UdsCommand::from_repr(0x29).is_none());
+        assert!(uds2013::UdsCommand::from_repr(0x29).is_none());
 
         // The negative response SID is not a service.
-        assert!(iso2020::UdsCommand::try_from(NEGATIVE_RESPONSE_SID).is_err());
+        assert!(uds2020::UdsCommand::try_from(NEGATIVE_RESPONSE_SID).is_err());
     }
 
     #[test]
@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn from_positive_response_sid_round_trip() {
-        use iso2013::UdsCommand;
+        use uds2013::UdsCommand;
 
         for sid in 0x00_u8..=0xFF {
             if let Some(cmd) = UdsCommand::from_repr(sid) {
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn positive_response_sid_golden() {
-        use iso2020::UdsCommand;
+        use uds2020::UdsCommand;
 
         assert_eq!(
             UdsCommand::DiagnosticSessionControl.positive_response_sid(),
@@ -325,7 +325,7 @@ mod tests {
 
     #[test]
     fn has_sub_function() {
-        check_sub_function!(iso2013, AccessTimingParameter);
-        check_sub_function!(iso2020, Authentication);
+        check_sub_function!(uds2013, AccessTimingParameter);
+        check_sub_function!(uds2020, Authentication);
     }
 }

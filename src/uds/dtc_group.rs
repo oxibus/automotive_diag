@@ -75,7 +75,7 @@ range_type!(
 );
 
 /// A 3-byte `groupOfDTC`, as used by
-/// [`UdsCommand::ClearDiagnosticInformation`](crate::uds::iso2020::UdsCommand::ClearDiagnosticInformation).
+/// [`UdsCommand::ClearDiagnosticInformation`](crate::uds2020::UdsCommand::ClearDiagnosticInformation).
 ///
 /// Defined in ISO 14229-1:2020 Annex D.1, Table D.1. Every 24-bit value maps to exactly one variant,
 /// and converts back to the same value. Values are ordered by their numeric value.

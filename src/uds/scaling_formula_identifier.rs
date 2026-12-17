@@ -17,7 +17,7 @@ range_enum! {
 python_test!(uds, FormulaIdentifier, LinearFormula, Offset);
 
 /// `formulaIdentifier` values, used by [`ScalingType::Formula`](crate::uds::ScalingType::Formula)
-/// scaling data in [`UdsCommand::ReadScalingDataByIdentifier`](crate::uds::iso2020::UdsCommand::ReadScalingDataByIdentifier)
+/// scaling data in [`UdsCommand::ReadScalingDataByIdentifier`](crate::uds2020::UdsCommand::ReadScalingDataByIdentifier)
 /// responses. The formula converts a raw value `x` into the presented value `y` using the
 /// constants `C0`, `C1`, `C2` that follow the identifier.
 ///

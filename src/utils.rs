@@ -86,8 +86,8 @@ macro_rules! enum_wrapper {
 }
 
 /// Generate one independent enum per ISO 14229-1 edition from a single definition. Each edition
-/// gets the common variants plus the variants of its groups, in an `iso2006`, `iso2013` or
-/// `iso2020` sub-module of the calling file, which `uds::iso2006` etc. re-export.
+/// gets the common variants plus the variants of its groups, in an `uds2006`, `uds2013` or
+/// `uds2020` sub-module of the calling file, which the top-level `uds2006` etc. re-export.
 /// If `since2013` is empty, 2013 defines the same values as 2006, and re-exports its type.
 ///
 /// ```ignore
@@ -100,7 +100,7 @@ macro_rules! enum_wrapper {
 ///     until2013 { Removed = 0x83, }  // 2006 and 2013
 ///     since2013 { Added = 0x38, }    // 2013 and 2020
 ///     since2020 { Newest = 0x29, }   // 2020
-///     // Macros called in each edition module, with `uds::isoNNNN` prepended to their arguments
+///     // Macros called in each edition module, with `udsNNNN` prepended to their arguments
 ///     macros { enum_wrapper!(Name, NameByte); }
 ///     // Any other items are repeated in each edition module
 ///     impl Name {}
@@ -109,16 +109,16 @@ macro_rules! enum_wrapper {
 #[cfg(feature = "uds")]
 macro_rules! edition_enum {
     (@define $ed:ident [$($enum:tt)*] macros { $($mac:ident!($($args:tt)*);)* } $($item:item)*) => {
-        pub(super) mod $ed {
+        pub(crate) mod $ed {
             #[allow(clippy::wildcard_imports, unused_imports)]
             use super::*;
             // Doc links resolve to the other types of the same edition, e.g. `UdsCommand`.
             #[cfg(doc)]
             #[allow(clippy::wildcard_imports)]
-            use crate::uds::$ed::*;
+            use crate::$ed::*;
 
             $($enum)*
-            $( $mac!(uds::$ed, $($args)*); )*
+            $( $mac!($ed, $($args)*); )*
             $($item)*
         }
     };
@@ -131,11 +131,11 @@ macro_rules! edition_enum {
         since2020 { $($since2020:tt)* }
         $($rest:tt)*
     ) => {
-        edition_enum!(@define iso2006 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* }] $($rest)*);
-        pub(super) mod iso2013 {
-            pub use super::iso2006::*;
+        edition_enum!(@define uds2006 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* }] $($rest)*);
+        pub(crate) mod uds2013 {
+            pub use super::uds2006::*;
         }
-        edition_enum!(@define iso2020 [$(#[$meta])* pub enum $name { $($common)* $($since2020)* }] $($rest)*);
+        edition_enum!(@define uds2020 [$(#[$meta])* pub enum $name { $($common)* $($since2020)* }] $($rest)*);
     };
 
     (
@@ -145,9 +145,9 @@ macro_rules! edition_enum {
         since2020 { $($since2020:tt)* }
         $($rest:tt)*
     ) => {
-        edition_enum!(@define iso2006 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* }] $($rest)*);
-        edition_enum!(@define iso2013 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* $($since2013)* }] $($rest)*);
-        edition_enum!(@define iso2020 [$(#[$meta])* pub enum $name { $($common)* $($since2013)* $($since2020)* }] $($rest)*);
+        edition_enum!(@define uds2006 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* }] $($rest)*);
+        edition_enum!(@define uds2013 [$(#[$meta])* pub enum $name { $($common)* $($until2013)* $($since2013)* }] $($rest)*);
+        edition_enum!(@define uds2020 [$(#[$meta])* pub enum $name { $($common)* $($since2013)* $($since2020)* }] $($rest)*);
     };
 }
 
@@ -162,9 +162,9 @@ macro_rules! edition_display_hash {
             #[test]
             fn test_display_hash() {
                 let hashes = [
-                    calc_display_hash::<super::iso2006::$name>(),
-                    calc_display_hash::<super::iso2013::$name>(),
-                    calc_display_hash::<super::iso2020::$name>(),
+                    calc_display_hash::<super::uds2006::$name>(),
+                    calc_display_hash::<super::uds2013::$name>(),
+                    calc_display_hash::<super::uds2020::$name>(),
                 ];
                 insta::assert_snapshot!(format!("{hashes:?}"), $($arg)*);
             }
@@ -1269,7 +1269,7 @@ mod defmt_tests {
     #[test]
     #[cfg(feature = "uds")]
     fn standard_derived_delegates() {
-        use crate::uds::iso2020::UdsCommand::ECUReset;
+        use crate::uds2020::UdsCommand::ECUReset;
 
         let _ = defmt::export::fetch_bytes();
         defmt::export::fmt(&ECUReset);
