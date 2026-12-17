@@ -1,7 +1,7 @@
 #[cfg(doc)]
 use crate::uds::UdsCommand;
 
-enum_wrapper!(uds, DtcSubFunction, DtcSubFunctionByte, display = @"17847641857695120944");
+enum_wrapper!(uds, DtcSubFunction, DtcSubFunctionByte, display = @"6765525726240194477");
 python_test!(
     uds,
     DtcSubFunction,
@@ -36,7 +36,7 @@ pub enum DtcSubFunction {
     /// This function takes a 1-byte DTCStatusMask
     ReportEmissionsRelatedObdDtcByStatusMask = 0x13,
 
-    /// This function takes a 3-byte DTCMaskRecord and a 1-byte DTCSnapshotRecordNumber
+    /// This function takes no additional arguments
     ReportDtcSnapshotIdentifier = 0x03,
     /// This function takes a 3-byte DTCMaskRecord and a 1-byte DTCSnapshotRecordNumber
     ReportDtcSnapshotRecordByDtcNumber = 0x04,

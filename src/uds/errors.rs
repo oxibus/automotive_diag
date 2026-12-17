@@ -42,7 +42,7 @@ pub enum UdsError {
     /// The ECU is too busy to perform this request. Therefore, the request
     /// Should be sent again if this error occurs
     BusyRepeatRequest = 0x21,
-    /// The requested action could not be preformed due to the prerequisite conditions
+    /// The requested action could not be performed due to the prerequisite conditions
     /// not being correct
     ConditionsNotCorrect = 0x22,
     /// The ECU cannot perform the request as the request has been sent in the incorrect order.
@@ -147,10 +147,10 @@ pub enum UdsError {
     GeneralProgrammingFailure = 0x72,
     /// The ECU has detected the reprogramming error as the blockSequenceCounter is incorrect.
     WrongBlockSequenceCounter = 0x73,
-    /// The ECU has accepted the request, but cannot reply right now. If this error occurs,
-    /// the [`SecurityOperation`] will automatically stop sending tester present messages and
-    /// will wait for the ECUs response. If after 2000ms, the ECU did not respond, then this error
-    /// will get returned back to the function call.
+    /// The ECU has accepted the request, but cannot reply right now.
+    ///
+    /// The client should keep waiting for the final response, which the ECU sends once the
+    /// request has been processed.
     RequestCorrectlyReceivedResponsePending = 0x78,
     /// The sub function is not supported in the current diagnostic session mode
     SubFunctionNotSupportedInActiveSession = 0x7E,
@@ -186,7 +186,7 @@ pub enum UdsError {
     BrakeSwitchNotClosed = 0x8F,
     /// Shifter lever is not in park
     ShifterLeverNotInPark = 0x90,
-    /// Automatic/CVT transmission torque convert is locked
+    /// Automatic/CVT transmission torque converter clutch is locked
     TorqueConverterClutchLocked = 0x91,
     /// Voltage is too high
     VoltageTooHigh = 0x92,

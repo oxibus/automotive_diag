@@ -27,7 +27,7 @@ pub enum Subnet {
     All,
     /// Custom Subnet ID. Values range from 0x01-0x0E
     Custom(CustomSubnet),
-    /// Only received subnets
+    /// Only the network on which the request was received
     RxOnly,
 }
 

@@ -6,7 +6,7 @@ python_test!(
     UnknownTargetAddress
 );
 
-/// Available negative acknowledgement codes for `DiagnosticMessageAck`.
+/// Available negative acknowledgement codes for `DiagnosticMessageNack`.
 ///
 /// Negative acknowledgement codes from the result of a sent `DiagnosticMessage`.
 #[repr(u8)]
