@@ -19,6 +19,6 @@ pub enum RoutineControlType {
     /// Stops the routine executing on the ECU
     StopRoutine = 0x02,
 
-    /// Gets the result of the routing from the ECU
+    /// Gets the result of the routine from the ECU
     RequestRoutineResult = 0x03,
 }

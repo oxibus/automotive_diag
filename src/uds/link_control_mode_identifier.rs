@@ -5,7 +5,7 @@ python_test!(uds, LinkControlModeIdentifier, Pc9600Baud, ProgrammingSetup);
 /// [`LinkControlType::VerifyModeTransitionWithFixedParameter`](crate::uds::LinkControlType::VerifyModeTransitionWithFixedParameter)
 /// in a [`UdsCommand::LinkControl`](crate::uds::UdsCommand::LinkControl) request.
 ///
-/// Defined in ISO 14229-1:2020 Annex B.3, Table B.1.
+/// Defined in ISO 14229-1:2020 Annex B.3, Table B.3.
 ///
 /// Values not listed here are covered by
 /// [`LinkControlModeIdentifierByte::Extended`](crate::ByteWrapper::Extended):

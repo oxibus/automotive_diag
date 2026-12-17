@@ -46,14 +46,14 @@ pub enum ResetType {
     /// Signals the ECU to perform a soft reset, simply rebooting the current
     /// application running on it.
     ///
-    /// This will result in the preservation of both non-volatile and volatile memory
+    /// Previously learned configuration data, adaptive factors and other long-term adjustments
+    /// are typically not re-initialized
     SoftReset = 0x03,
 
     /// Enables a rapid power shutdown on the ECU during a key-off cycle.
     ///
-    /// IMPORTANT: Once this has been used, the diagnostic server **cannot** send
-    /// any other messages other than `ECUReset` in order to not disturb the rapid power
-    /// shutdown function.
+    /// Applies to battery-powered ECUs with a stand-by mode. The next key-on/ignition-on
+    /// terminates the function.
     EnableRapidPowerShutDown = 0x04,
 
     /// Disables a rapid power shutdown on the ECU during a key-off cycle.

@@ -123,7 +123,7 @@ generate_enum! {
         #[postfix = "C"]
         Coulomb = 0x0F,
         /// Ohm - measure of resistance.
-        #[postfix = "W"]
+        #[postfix = "Ω"]
         Ohm = 0x10,
         /// Farad - measure of capacitance.
         #[postfix = "F"]
@@ -294,7 +294,7 @@ generate_enum! {
         #[prefix = "m"]
         Milli = 0x4A,
         /// Micro `10^-6`
-        #[prefix = "m"]
+        #[prefix = "µ"]
         Micro = 0x4B,
         /// Nano `10^-9`
         #[prefix = "n"]
