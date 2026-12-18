@@ -6,7 +6,7 @@ python_test!(
     OnDtcStatusChange
 );
 
-/// [`UdsCommand::ResponseOnEvent`](crate::uds2020::UdsCommand::ResponseOnEvent) `eventType` values.
+/// [`UdsServiceRequest::ResponseOnEvent`](crate::uds2020::UdsServiceRequest::ResponseOnEvent) `eventType` values.
 ///
 /// Defined in ISO 14229-1:2020 10.9.2.2, Table 140. The `eventType` occupies bits 5..0 of the
 /// sub-function byte. Bit 7 is the `suppressPosRspMsgIndicationBit` and bit 6 is `storageState`,
@@ -70,7 +70,7 @@ impl ResponseOnEventType {
     pub const EVENT_TYPE_MASK: u8 = 0x3F;
 }
 
-/// Decoded form of the [`UdsCommand::ResponseOnEvent`](crate::uds2020::UdsCommand::ResponseOnEvent)
+/// Decoded form of the [`UdsServiceRequest::ResponseOnEvent`](crate::uds2020::UdsServiceRequest::ResponseOnEvent)
 /// sub-function byte (ISO 14229-1:2020 10.9.2.2).
 ///
 /// The byte packs three independent fields:

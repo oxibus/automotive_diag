@@ -13,10 +13,10 @@ pub const SUPPRESS_POS_RSP_MSG_INDICATION_BIT: u8 = 0x80;
 // The display constant ensures we do not accidentally change doc strings below.
 // We treat them as display strings too, so a change to the first line of the doc str is a code change.
 // Use `just bless` to update the expected value.
-edition_display_hash!(UdsCommand, @"[811191024465987100, 4134038233489193952, 3198588361737831520]");
+edition_display_hash!(UdsServiceRequest, @"[811191024465987100, 4134038233489193952, 3198588361737831520]");
 
 edition_enum! {
-    /// UDS Command Service IDs
+    /// UDS request service identifiers (SIDs), ISO 14229-1:2020 8.4 and Table 2.
     #[repr(u8)]
     #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
     #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]
@@ -27,7 +27,7 @@ edition_enum! {
     #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
     #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
     #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-    pub enum UdsCommand {
+    pub enum UdsServiceRequest {
         /// Selects the diagnostic session of the server(s).
         ///
         /// See also [`crate::uds::UdsSessionType`].
@@ -70,7 +70,7 @@ edition_enum! {
         ReadDataByPeriodicIdentifier = 0x2A,
         /// Builds data identifiers at runtime, which `ReadDataByIdentifier` can then read.
         ///
-        /// See also [`UdsCommand::ReadDataByIdentifier`] and [`crate::uds::DataDefinitionType`].
+        /// See also [`UdsServiceRequest::ReadDataByIdentifier`] and [`crate::uds::DataDefinitionType`].
         DynamicallyDefineDataIdentifier = 0x2C,
         /// Writes the data record behind a dataIdentifier.
         WriteDataByIdentifier = 0x2E,
@@ -120,31 +120,13 @@ edition_enum! {
         /// See also [`crate::uds::AuthenticationSubFunction`].
         Authentication = 0x29,
     }
+    response UdsServiceResponse;
     macros {
-        enum_wrapper!(UdsCommand, UdsCommandByte);
-        python_test!(UdsCommand, DiagnosticSessionControl, EcuReset);
+        enum_wrapper!(UdsServiceRequest, UdsServiceRequestByte);
+        python_test!(UdsServiceRequest, DiagnosticSessionControl, EcuReset);
     }
 
-    impl UdsCommand {
-        /// Positive response service identifier for this request (`SID | 0x40`),
-        /// ISO 14229-1:2020 8.4.
-        #[must_use]
-        pub const fn positive_response_sid(self) -> u8 {
-            self.to_repr() | POSITIVE_RESPONSE_SID_OFFSET
-        }
-
-        /// The request service whose positive response service identifier is `sid`, i.e. the reverse
-        /// of [`Self::positive_response_sid`]. Returns `None` if `sid` is not a positive response
-        /// (bit `0x40` clear, which includes all request SIDs) or does not belong to a known service.
-        /// The negative response SID (`0x7F`) also returns `None`.
-        #[must_use]
-        pub const fn from_positive_response_sid(sid: u8) -> Option<Self> {
-            if sid & POSITIVE_RESPONSE_SID_OFFSET == 0 {
-                return None;
-            }
-            Self::from_repr(sid & !POSITIVE_RESPONSE_SID_OFFSET)
-        }
-
+    impl UdsServiceRequest {
         /// Returns `true` if requests of this service carry a `SubFunction` parameter, i.e. bit 7 of
         /// the byte after the SID is the `suppressPosRspMsgIndicationBit` and bits 6..0 hold the
         /// sub-function value (ISO 14229-1:2020 9.2.2, Table 11).
@@ -179,58 +161,61 @@ mod tests {
     #[cfg(feature = "serde")]
     #[derive(serde::Serialize, serde::Deserialize)]
     struct TestStruct {
-        command: uds2020::UdsCommand,
-        command_byte: uds2020::UdsCommandByte,
+        command: uds2020::UdsServiceRequest,
+        command_byte: uds2020::UdsServiceRequestByte,
+        response: uds2020::UdsServiceResponse,
     }
 
     #[cfg(feature = "serde")]
     #[test]
     fn test_serde() {
-        use uds2020::{UdsCommand, UdsCommandByte};
+        use uds2020::{UdsServiceRequest, UdsServiceRequestByte, UdsServiceResponse};
 
         let test = TestStruct {
-            command: UdsCommand::DiagnosticSessionControl,
-            command_byte: UdsCommandByte::from(UdsCommand::DiagnosticSessionControl),
+            command: UdsServiceRequest::DiagnosticSessionControl,
+            command_byte: UdsServiceRequestByte::from(UdsServiceRequest::DiagnosticSessionControl),
+            response: UdsServiceResponse::EcuReset,
         };
 
         let json = serde_json::to_string(&test).unwrap();
         assert_eq!(
             json,
-            r#"{"command":"DiagnosticSessionControl","command_byte":{"Standard":"DiagnosticSessionControl"}}"#
+            r#"{"command":"DiagnosticSessionControl","command_byte":{"Standard":"DiagnosticSessionControl"},"response":"EcuReset"}"#
         );
 
         let deserialized: TestStruct = serde_json::from_str(&json).unwrap();
 
         assert_eq!(test.command, deserialized.command);
         assert_eq!(test.command_byte, deserialized.command_byte);
+        assert_eq!(test.response, deserialized.response);
     }
 
     #[test]
     fn editions() {
-        use uds2013::UdsCommand::{AccessTimingParameter, RequestFileTransfer};
-        use uds2020::UdsCommand::Authentication;
+        use uds2013::UdsServiceRequest::{AccessTimingParameter, RequestFileTransfer};
+        use uds2020::UdsServiceRequest::Authentication;
 
         assert_eq!(AccessTimingParameter.to_repr(), 0x83);
         assert_eq!(
-            uds2013::UdsCommandByte::from(0x83),
-            uds2013::UdsCommandByte::Standard(AccessTimingParameter)
+            uds2013::UdsServiceRequestByte::from(0x83),
+            uds2013::UdsServiceRequestByte::Standard(AccessTimingParameter)
         );
-        assert!(uds2006::UdsCommand::from_repr(0x83).is_some());
+        assert!(uds2006::UdsServiceRequest::from_repr(0x83).is_some());
         assert_eq!(
-            uds2020::UdsCommandByte::from(0x83),
-            uds2020::UdsCommandByte::Extended(0x83)
+            uds2020::UdsServiceRequestByte::from(0x83),
+            uds2020::UdsServiceRequestByte::Extended(0x83)
         );
 
         assert_eq!(RequestFileTransfer.to_repr(), 0x38);
-        assert!(uds2006::UdsCommand::from_repr(0x38).is_none());
-        assert!(uds2013::UdsCommand::from_repr(0x38).is_some());
-        assert!(uds2020::UdsCommand::from_repr(0x38).is_some());
+        assert!(uds2006::UdsServiceRequest::from_repr(0x38).is_none());
+        assert!(uds2013::UdsServiceRequest::from_repr(0x38).is_some());
+        assert!(uds2020::UdsServiceRequest::from_repr(0x38).is_some());
 
         assert_eq!(Authentication.to_repr(), 0x29);
-        assert!(uds2013::UdsCommand::from_repr(0x29).is_none());
+        assert!(uds2013::UdsServiceRequest::from_repr(0x29).is_none());
 
         // The negative response SID is not a service.
-        assert!(uds2020::UdsCommand::try_from(NEGATIVE_RESPONSE_SID).is_err());
+        assert!(uds2020::UdsServiceRequest::try_from(NEGATIVE_RESPONSE_SID).is_err());
     }
 
     #[test]
@@ -241,54 +226,54 @@ mod tests {
     }
 
     #[test]
-    fn from_positive_response_sid_round_trip() {
-        use uds2013::UdsCommand;
+    fn response_round_trip() {
+        use uds2013::{UdsServiceRequest, UdsServiceResponse};
 
         for sid in 0x00_u8..=0xFF {
-            if let Some(cmd) = UdsCommand::from_repr(sid) {
-                assert_eq!(
-                    UdsCommand::from_positive_response_sid(cmd.positive_response_sid()),
-                    Some(cmd)
-                );
+            if let Some(req) = UdsServiceRequest::from_repr(sid) {
+                let resp = req.response();
+                assert_eq!(resp.to_repr(), sid | POSITIVE_RESPONSE_SID_OFFSET);
+                assert_eq!(UdsServiceResponse::from_repr(resp.to_repr()), Some(resp));
+                assert_eq!(resp.request(), req);
                 // A request SID is never a positive response SID.
-                assert_eq!(UdsCommand::from_positive_response_sid(sid), None);
+                assert_eq!(UdsServiceResponse::from_repr(sid), None);
             }
         }
         assert_eq!(
-            UdsCommand::from_positive_response_sid(0x50),
-            Some(UdsCommand::DiagnosticSessionControl)
+            UdsServiceResponse::from_repr(0xC3),
+            Some(UdsServiceResponse::AccessTimingParameter)
         );
-        assert_eq!(
-            UdsCommand::from_positive_response_sid(0xC3),
-            Some(UdsCommand::AccessTimingParameter)
-        );
-        assert_eq!(
-            UdsCommand::from_positive_response_sid(NEGATIVE_RESPONSE_SID),
-            None
-        );
+        assert_eq!(UdsServiceResponse::from_repr(NEGATIVE_RESPONSE_SID), None);
+        assert!(UdsServiceResponse::try_from(0x10).is_err());
     }
 
     #[test]
-    fn positive_response_sid_golden() {
-        use uds2020::UdsCommand;
+    fn response_golden() {
+        use uds2020::{UdsServiceRequest, UdsServiceResponse};
 
+        let resp = UdsServiceRequest::DiagnosticSessionControl.response();
+        assert_eq!(resp, UdsServiceResponse::DiagnosticSessionControl);
+        assert_eq!(u8::from(resp), 0x50);
+        assert_eq!(UdsServiceResponse::ReadDataByIdentifier.to_repr(), 0x62);
+        assert_eq!(UdsServiceResponse::LinkControl.to_repr(), 0xC7);
+        assert_eq!(UdsServiceResponse::Authentication.to_repr(), 0x69);
         assert_eq!(
-            UdsCommand::DiagnosticSessionControl.positive_response_sid(),
-            0x50
+            UdsServiceResponse::try_from(0x51),
+            Ok(UdsServiceResponse::EcuReset)
         );
-        assert_eq!(
-            UdsCommand::ReadDataByIdentifier.positive_response_sid(),
-            0x62
-        );
-        assert_eq!(UdsCommand::LinkControl.positive_response_sid(), 0xC7);
-        assert_eq!(UdsCommand::Authentication.positive_response_sid(), 0x69);
+        #[cfg(feature = "std")]
+        assert_eq!(format!("{resp:?}"), "DiagnosticSessionControl");
+        assert!(matches!(
+            UdsServiceResponse::from_repr(0x51),
+            Some(UdsServiceResponse::EcuReset)
+        ));
     }
 
     /// Checks `has_sub_function` against an exhaustive `match` by name, so a new service fails
     /// to compile until it is added here. 2013 covers all services of 2006.
     macro_rules! check_sub_function {
         ($ed:ident, $only:ident) => {{
-            use $ed::UdsCommand as C;
+            use $ed::UdsServiceRequest as C;
             for cmd in (0x00_u8..=0xFF).filter_map(C::from_repr) {
                 let expected = match cmd {
                     C::DiagnosticSessionControl

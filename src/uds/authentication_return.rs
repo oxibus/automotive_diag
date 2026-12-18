@@ -27,7 +27,7 @@ python_test!(
 );
 
 /// `authenticationReturnParameter` values returned in positive responses of
-/// [`UdsCommand::Authentication`](crate::uds2020::UdsCommand::Authentication).
+/// [`UdsServiceRequest::Authentication`](crate::uds2020::UdsServiceRequest::Authentication).
 ///
 /// Defined in ISO 14229-1:2020 Annex B.5, Table B.5.
 ///

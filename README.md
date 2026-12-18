@@ -53,7 +53,7 @@ or an ISO 14229-1 range, such as `Periodic(u8)` or `VehicleManufacturerSpecific(
 
 ### ISO 14229-1 editions
 
-`UdsCommand`, `DtcSubFunction` and `NegativeResponseCode` (and their `...Byte` types) differ between ISO 14229-1 editions,
+`UdsServiceRequest`, `UdsServiceResponse`, `DtcSubFunction` and `NegativeResponseCode` (and the `...Byte` types) differ between ISO 14229-1 editions,
 so each edition has its own types in the `uds2006`, `uds2013` and `uds2020` modules.
 Editions that define the same values share the type, e.g. `uds2013::NegativeResponseCode` is the same as `uds2006::NegativeResponseCode`.
 All other types do not differ between the editions that define them, and live directly in `uds`.
@@ -64,8 +64,8 @@ DID `0xFF00` (`uds::DataIdentifier::UdsVersion`).
 use automotive_diag::uds::Edition;
 use automotive_diag::{uds2013, uds2020};
 
-assert!(uds2013::UdsCommand::from_repr(0x83).is_some()); // AccessTimingParameter
-assert!(uds2020::UdsCommand::from_repr(0x83).is_none()); // removed in 2020
+assert!(uds2013::UdsServiceRequest::from_repr(0x83).is_some()); // AccessTimingParameter
+assert!(uds2020::UdsServiceRequest::from_repr(0x83).is_none()); // removed in 2020
 assert_eq!(Edition::from_uds_version([3, 0, 0, 0]), Some(Edition::Iso2020));
 ```
 
@@ -73,12 +73,12 @@ assert_eq!(Edition::from_uds_version([3, 0, 0, 0]), Some(Edition::Iso2020));
 
 ```rust
 use automotive_diag::ByteWrapper::{Extended, Standard};
-use automotive_diag::uds2020::UdsCommand::{DiagnosticSessionControl, EcuReset};
-use automotive_diag::uds2020::UdsCommandByte;
+use automotive_diag::uds2020::UdsServiceRequest::{DiagnosticSessionControl, EcuReset};
+use automotive_diag::uds2020::UdsServiceRequestByte;
 
 /// Handle a single command byte on the ECU side
 fn handle_cmd_byte(cmd: u8) {
-    match UdsCommandByte::from(cmd) {
+    match UdsServiceRequestByte::from(cmd) {
         Standard(DiagnosticSessionControl) => {
             // handle_diag_session()
         }
@@ -93,6 +93,18 @@ fn handle_cmd_byte(cmd: u8) {
         }
     }
 }
+```
+
+`UdsServiceResponse` holds the positive response SID (request SID | `0x40`) of each service.
+
+```rust
+use automotive_diag::uds2020::{UdsServiceRequest, UdsServiceResponse};
+
+let resp = UdsServiceRequest::EcuReset.response();
+assert_eq!(resp, UdsServiceResponse::EcuReset);
+assert_eq!(u8::from(resp), 0x51);
+assert_eq!(UdsServiceResponse::from_repr(0x51), Some(resp));
+assert_eq!(resp.request(), UdsServiceRequest::EcuReset);
 ```
 
 ### Matching on `#[non_exhaustive]` enums

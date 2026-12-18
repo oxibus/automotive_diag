@@ -9,11 +9,11 @@ pub const SUB_FUNCTION_VALUE_MASK: u8 = 0x7F;
 ///
 /// All 256 byte values are representable, so conversion from and to `u8` is lossless.
 ///
-/// This type is only meaningful for services where [`UdsCommand::has_sub_function`] is `true`.
+/// This type is only meaningful for services where [`UdsServiceRequest::has_sub_function`] is `true`.
 /// `ResponseOnEvent` additionally uses bit 6 of the value as `storageState`, so for that service
 /// the value returned by [`SubFunctionByte::value`] still contains that bit.
 ///
-/// [`UdsCommand::has_sub_function`]: crate::uds2020::UdsCommand::has_sub_function
+/// [`UdsServiceRequest::has_sub_function`]: crate::uds2020::UdsServiceRequest::has_sub_function
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(
