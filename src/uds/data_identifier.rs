@@ -62,6 +62,8 @@ compact_enum! {
         VehicleManufacturerKitAssemblyPartNumber = 0xF18E,
 
         /// Regulation X Software Identification Numbers
+        ///
+        /// Added in ISO 14229-1:2020.
         RegulationXSoftwareIdentificationNumbers = 0xF18F,
 
         /// Vehicle Identification Number (VIN)
