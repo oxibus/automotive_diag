@@ -12,7 +12,7 @@ Low-level `no_std` structs and enums for road-vehicle diagnostic protocols:
 
 * [UDS](https://en.wikipedia.org/wiki/Unified_Diagnostic_Services) – Unified Diagnostic Services (ISO 14229-1, editions 2006, 2013 and 2020)
 * [KWP2000](https://en.wikipedia.org/wiki/Keyword_Protocol_2000) – Keyword Protocol 2000 (ISO 14230)
-* [OBD-II](https://en.wikipedia.org/wiki/On-board_diagnostics) – On-board diagnostics (ISO 9141)
+* [OBD-II](https://en.wikipedia.org/wiki/On-board_diagnostics) – On-board diagnostics (SAE J1979 / ISO 15031-5)
 * [DoIP](https://automotivevehicletesting.com/vehicle-diagnostics/doip/) – Diagnostics over IP (ISO 13400)
 
 Optional features: `bin-proto`, `defmt`, `serde`, and `pyo3` (see `Cargo.toml`).

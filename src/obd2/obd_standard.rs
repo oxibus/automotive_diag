@@ -1,4 +1,4 @@
-enum_wrapper!(obd2, ObdStandard, ObdStandardByte, display = @"16384231687073919054");
+enum_wrapper!(obd2, ObdStandard, ObdStandardByte, display = @"15316493876571247237");
 python_test!(obd2, ObdStandard, Obd2Carb, ObdEpa);
 
 /// OBD Standard for PID 1C
@@ -60,9 +60,11 @@ pub enum ObdStandard {
     HdEobd2 = 25,
     /// Heavy duty OBD Stage II with NOx control
     HdEobd2N = 26,
+    /// Heavy duty ZEV
+    HdZev = 27,
     /// Brazil OBD Phase 1
     Obdbr1 = 28,
-    /// Brazil OBD Phase 2
+    /// Brazil OBD Phase 2 and 2+
     Obdbr2 = 29,
     /// Korean OBD
     Kobd = 30,
@@ -72,4 +74,8 @@ pub enum ObdStandard {
     Iobd2 = 32,
     /// Heavy duty Euro OBD Stage VI
     HdEobd4 = 33,
+    /// OBD, OBD-II and heavy duty OBD
+    ObdObd2HdObd = 34,
+    /// Brazil OBD Phase 3
+    Obdbr3 = 35,
 }
