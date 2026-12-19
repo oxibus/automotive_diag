@@ -3,6 +3,8 @@ python_test!(kwp2000, KwpSessionType, Normal, ExtendedDiagnostics);
 
 /// KWP2000 diagnostic session type
 ///
+/// Session values vary by manufacturer.
+///
 /// Session support matrix
 ///
 /// | `KwpSessionType` | Support by ECUs |
