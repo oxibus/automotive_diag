@@ -1,4 +1,4 @@
-enum_wrapper!(uds, ResponseOnEventType, ResponseOnEventTypeByte, display = @"15864467697923846817");
+enum_wrapper!(uds, ResponseOnEventType, ResponseOnEventTypeByte, display = @"11824185651429264044");
 python_test!(
     uds,
     ResponseOnEventType,
@@ -33,6 +33,11 @@ pub enum ResponseOnEventType {
     ///
     /// Configures the server to send a response whenever a DTC status change matches the provided `DTCStatusMask`.
     OnDtcStatusChange = 0x01,
+    /// Trigger on timer interrupt
+    ///
+    /// Configures the server to send a response when the event timer expires. Defined by the 2006
+    /// and 2013 editions of ISO 14229-1, and reserved since 2020.
+    OnTimerInterrupt = 0x02,
     /// Trigger on change of data identifier
     ///
     /// Configures the server to send a response when an internal data record identified by a dataIdentifier changes.
@@ -56,10 +61,14 @@ pub enum ResponseOnEventType {
     /// Report the most recent DTC on status change
     ///
     /// Requests the server to report the most recent DTC with a testFailed or confirmedDTC bit transition from 0 to 1.
+    ///
+    /// Added in ISO 14229-1:2020.
     ReportMostRecentDtcOnStatusChange = 0x08,
     /// Report DTC record information on DTC status change
     ///
     /// Requests the server to report DTC record information when a DTC status change matches the provided `DTCStatusMask`.
+    ///
+    /// Added in ISO 14229-1:2020.
     ReportDtcRecordInformationOnDtcStatusChange = 0x09,
 }
 
@@ -208,6 +217,7 @@ mod tests {
         use ResponseOnEventType as T;
         assert_eq!(T::StopResponseOnEvent as u8, 0x00);
         assert_eq!(T::OnDtcStatusChange as u8, 0x01);
+        assert_eq!(T::OnTimerInterrupt as u8, 0x02);
         assert_eq!(T::OnChangeOfDataIdentifier as u8, 0x03);
         assert_eq!(T::ReportActivatedEvents as u8, 0x04);
         assert_eq!(T::StartResponseOnEvent as u8, 0x05);
@@ -215,7 +225,6 @@ mod tests {
         assert_eq!(T::OnComparisonOfValues as u8, 0x07);
         assert_eq!(T::ReportMostRecentDtcOnStatusChange as u8, 0x08);
         assert_eq!(T::ReportDtcRecordInformationOnDtcStatusChange as u8, 0x09);
-        assert!(T::try_from(0x02u8).is_err());
         assert!(T::try_from(0x0Au8).is_err());
         assert_eq!(
             T::try_from(0x45 & T::EVENT_TYPE_MASK),
@@ -294,8 +303,8 @@ mod tests {
             )
         );
         assert_eq!(
-            ResponseOnEventSubFunction::from(0x02),
-            sub(ResponseOnEventTypeByte::Extended(0x02), false, false)
+            ResponseOnEventSubFunction::from(0x0A),
+            sub(ResponseOnEventTypeByte::Extended(0x0A), false, false)
         );
     }
 
@@ -303,9 +312,9 @@ mod tests {
     fn sub_function_extended_masking() {
         use crate::utils::ByteWrapper::Extended;
         assert_eq!(u8::from(sub(Extended(0xFF), false, false)), 0x3F);
-        assert_eq!(u8::from(sub(Extended(0xC2), false, false)), 0x02);
-        assert_eq!(u8::from(sub(Extended(0xC2), true, false)), 0x42);
-        assert_eq!(u8::from(sub(Extended(0xC2), false, true)), 0x82);
+        assert_eq!(u8::from(sub(Extended(0xCA), false, false)), 0x0A);
+        assert_eq!(u8::from(sub(Extended(0xCA), true, false)), 0x4A);
+        assert_eq!(u8::from(sub(Extended(0xCA), false, true)), 0x8A);
     }
 
     #[test]
@@ -326,6 +335,7 @@ mod tests {
         for v in [
             T::StopResponseOnEvent,
             T::OnDtcStatusChange,
+            T::OnTimerInterrupt,
             T::OnChangeOfDataIdentifier,
             T::ReportActivatedEvents,
             T::StartResponseOnEvent,
@@ -348,10 +358,10 @@ mod tests {
             ResponseOnEventSubFunction::from(std),
             sub(std, false, false)
         );
-        let ext = B::Extended(0x02);
+        let ext = B::Extended(0x0A);
         let s = ResponseOnEventSubFunction::from(ext);
         assert_eq!(s, sub(ext, false, false));
-        assert_eq!(u8::from(s), 0x02);
+        assert_eq!(u8::from(s), 0x0A);
     }
 
     #[test]
@@ -428,11 +438,11 @@ mod tests {
             serde_json::from_str::<ResponseOnEventSubFunction>(&json).unwrap(),
             v
         );
-        let v = ResponseOnEventSubFunction::from(0xC2);
+        let v = ResponseOnEventSubFunction::from(0xCA);
         let json = serde_json::to_string(&v).unwrap();
         assert_eq!(
             json,
-            r#"{"event_type":{"Extended":2},"storage_state":true,"suppress_pos_rsp_msg":true}"#
+            r#"{"event_type":{"Extended":10},"storage_state":true,"suppress_pos_rsp_msg":true}"#
         );
         assert_eq!(
             serde_json::from_str::<ResponseOnEventSubFunction>(&json).unwrap(),
@@ -448,8 +458,8 @@ mod tests {
     fn sub_function_defmt_layout() {
         let _ = defmt::export::fetch_bytes();
         let base = defmt::export::fetch_string_index();
-        // 0x42: Extended(0x02), storage true, suppress false
-        defmt::export::fmt(&ResponseOnEventSubFunction::from(0x42));
+        // 0x4A: Extended(0x0A), storage true, suppress false
+        defmt::export::fmt(&ResponseOnEventSubFunction::from(0x4A));
         let got = defmt::export::fetch_bytes();
         let [a0, a1] = base.to_le_bytes();
         let [b0, b1] = (base + 1).to_le_bytes();
@@ -459,7 +469,7 @@ mod tests {
         // event type byte, u16 sequence terminator, storage_state, suppress_pos_rsp_msg
         assert_eq!(
             got.as_slice(),
-            &[a0, a1, b0, b1, c0, c1, d0, d1, 0x02, 0, 0, 1, 0]
+            &[a0, a1, b0, b1, c0, c1, d0, d1, 0x0A, 0, 0, 1, 0]
         );
     }
 }
