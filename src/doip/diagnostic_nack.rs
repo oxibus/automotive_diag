@@ -42,3 +42,22 @@ pub enum DiagnosticNackCode {
     /// Transport Protocol Error
     TransportProtocolError = 0x08,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn byte_boundaries() {
+        for (byte, standard) in [(0x01, false), (0x02, true), (0x08, true), (0x09, false)] {
+            assert_eq!(
+                matches!(
+                    DiagnosticNackCodeByte::from(byte),
+                    DiagnosticNackCodeByte::Standard(_)
+                ),
+                standard,
+                "{byte:#04X}"
+            );
+        }
+    }
+}

@@ -31,3 +31,19 @@ pub enum NackCode {
     /// Invalid Payload Length
     InvalidPayloadLength = 0x04,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn byte_boundaries() {
+        for (byte, standard) in [(0x04, true), (0x05, false), (0xFF, false)] {
+            assert_eq!(
+                matches!(NackCodeByte::from(byte), NackCodeByte::Standard(_)),
+                standard,
+                "{byte:#04X}"
+            );
+        }
+    }
+}
