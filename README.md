@@ -71,7 +71,7 @@ Every value is a Rust `enum` that converts to and from its numeric value:
 | number → enum    | `T::from_repr(u8)`                          |
 | enum → number    | `u8::from(value)` or `value.to_repr()` (`const fn`) |
 
-`uds::DataIdentifier` and `doip::PayloadType` are single-value structs rather than enums.
+`uds::DataIdentifier`, `uds::RoutineIdentifier` and `doip::PayloadType` are single-value structs rather than enums.
 Their variants are associated constants (e.g. `DataIdentifier::Vin`), so `as u16` does not work:
 use `to_repr()` or `u16::from(value)` instead.
 
