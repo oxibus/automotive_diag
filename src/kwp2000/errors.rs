@@ -40,7 +40,7 @@ pub enum KwpError {
     UploadNotAccepted = 0x50,
     /// ECU fault has stopped the transfer of data
     TransferSuspended = 0x71,
-    /// The ECU has accepted the request, but cannot reply right now.
+    /// The ECU has accepted the request, but cannot reply right now
     RequestCorrectlyReceivedResponsePending = 0x78,
     /// Requested service is not supported in the current diagnostic session mode
     ServiceNotSupportedInActiveSession = 0x80,
