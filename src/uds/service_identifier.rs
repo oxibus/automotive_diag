@@ -254,9 +254,9 @@ service_identifier!(
     /// An emissions-specific (OBD, ISO 15031-5) positive response SID: `0x40..=0x4F`.
     EmissionsSpecificServicePositiveResponse(EmissionsSpecificServicePositiveResponse): 0x40..=0x4F,
     /// A request SID reserved for future expansion: `0x89..=0x9F`.
-    FutureRequest(FutureRequestSid): 0x89..=0x9F,
+    FutureRequest(FutureRequest): 0x89..=0x9F,
     /// A positive response SID reserved for future expansion: `0xC9..=0xDF`.
-    FuturePositiveResponse(FuturePositiveResponseSid): 0xC9..=0xDF,
+    FuturePositiveResponse(FuturePositiveResponse): 0xC9..=0xDF,
     /// A vehicle manufacturer specific request SID: `0xA0..=0xB9`.
     VehicleManufacturerServiceRequest(VehicleManufacturerServiceRequest): 0xA0..=0xB9,
     /// A vehicle manufacturer specific positive response SID: `0xE0..=0xF9`.
