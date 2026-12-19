@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/oxibus/automotive_diag/compare/v0.4.0...v0.5.0) - 2026-12-19
+
+### Added
+
+- *(uds)* add SID range classification per ISO 14229-1 edition ([#121](https://github.com/oxibus/automotive_diag/pull/121))
+- *(uds)* add deprecated aliases for types renamed since 0.1.x ([#131](https://github.com/oxibus/automotive_diag/pull/131))
+- *(uds)* [**breaking**] add range types for DTC record numbers, event window time, security access, DTC setting and link control ([#122](https://github.com/oxibus/automotive_diag/pull/122))
+
+### Other
+
+- fix a few kwp docs ([#133](https://github.com/oxibus/automotive_diag/pull/133))
+- [**breaking**] use ISO names and Rust casing; split `UdsCommand` into `UdsServiceRequest`/`UdsServiceResponse` ([#124](https://github.com/oxibus/automotive_diag/pull/124))
+- [**breaking**] move UDS edition modules to the crate root as `uds2006`, `uds2013`, `uds2020` ([#128](https://github.com/oxibus/automotive_diag/pull/128))
+
 ## [0.4.0](https://github.com/oxibus/automotive_diag/compare/v0.3.0...v0.4.0) - 2026-12-17
 
 ### Added
