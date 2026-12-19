@@ -1,4 +1,4 @@
-enum_wrapper!(obd2, Obd2Command, Obd2CommandByte, display = @"200205385734257990");
+enum_wrapper!(obd2, Obd2Command, Obd2CommandByte, display = @"9778831376793715578");
 python_test!(obd2, Obd2Command, Service01, Service02);
 
 /// OBD2 Command Service IDs
@@ -24,7 +24,7 @@ pub enum Obd2Command {
     Service04 = 0x04,
     /// Test results, O2 sensor monitoring (non CAN)
     Service05 = 0x05,
-    /// Test results, O2 sensor monitoring (CAN)
+    /// Test results of on-board monitoring of specific systems (O2 sensors on CAN)
     Service06 = 0x06,
     /// Show pending DTCs
     Service07 = 0x07,
