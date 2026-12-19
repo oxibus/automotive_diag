@@ -1,7 +1,7 @@
 [package]
 name = "automotive_diag"
 version = "0.4.0"
-description = "Unified Diagnostic Services/UDS (ISO-14229-1), KWP2000 (ISO-142330), OBD-II (ISO-9141), and DoIP (ISO-13400) definitions to communicate with the road vehicle ECUs in Rust."
+description = "Unified Diagnostic Services/UDS (ISO-14229-1), KWP2000 (ISO 14230-3), OBD-II (ISO-9141), and DoIP (ISO-13400) definitions to communicate with the road vehicle ECUs in Rust."
 authors = [
     "Yuri Astrakhan <YuriAstrakhan@gmail.com>",
     "Ashcon Mohseninia <ashconm@outlook.com>",
@@ -39,7 +39,7 @@ pyo3 = ["std", "dep:pyo3"]
 serde = ["dep:serde"]
 # Include support for DoIP - ISO-13400. This feature is unstable and is not enabled by default.
 doip = []
-# Include support for Keyword protocol 2000 - ISO-142330
+# Include support for Keyword protocol 2000 - ISO 14230-3
 kwp2000 = []
 # Include support for On-board diagnostics - ISO-9141
 obd2 = []

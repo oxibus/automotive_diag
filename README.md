@@ -24,6 +24,44 @@ The long-term goal is to provide all core message definitions and (de-)serializa
 
 ## Usage
 
+### Example
+
+```rust
+use automotive_diag::ByteWrapper::{Extended, Standard};
+use automotive_diag::uds2020::UdsServiceRequest::{DiagnosticSessionControl, EcuReset};
+use automotive_diag::uds2020::UdsServiceRequestByte;
+
+/// Handle a single command byte on the ECU side
+fn handle_cmd_byte(cmd: u8) {
+    match UdsServiceRequestByte::from(cmd) {
+        Standard(DiagnosticSessionControl) => {
+            // handle_diag_session()
+        }
+        Standard(EcuReset) => {
+            // handle_ecu_reset()
+        }
+        Extended(0x42) => {
+            // handle_custom_cmd_42()
+        }
+        _ => {
+            // handle all other commands
+        }
+    }
+}
+```
+
+`UdsServiceResponse` holds the positive response SID (request SID | `0x40`) of each service.
+
+```rust
+use automotive_diag::uds2020::{UdsServiceRequest, UdsServiceResponse};
+
+let resp = UdsServiceRequest::EcuReset.response();
+assert_eq!(resp, UdsServiceResponse::EcuReset);
+assert_eq!(u8::from(resp), 0x51);
+assert_eq!(UdsServiceResponse::from_repr(0x51), Some(resp));
+assert_eq!(resp.request(), UdsServiceRequest::EcuReset);
+```
+
 ### Converting to and from numbers
 
 Every value is a Rust `enum` that converts to and from its numeric value:
@@ -67,44 +105,6 @@ use automotive_diag::{uds2013, uds2020};
 assert!(uds2013::UdsServiceRequest::from_repr(0x83).is_some()); // AccessTimingParameter
 assert!(uds2020::UdsServiceRequest::from_repr(0x83).is_none()); // removed in 2020
 assert_eq!(Edition::from_uds_version([3, 0, 0, 0]), Some(Edition::Iso2020));
-```
-
-### Example
-
-```rust
-use automotive_diag::ByteWrapper::{Extended, Standard};
-use automotive_diag::uds2020::UdsServiceRequest::{DiagnosticSessionControl, EcuReset};
-use automotive_diag::uds2020::UdsServiceRequestByte;
-
-/// Handle a single command byte on the ECU side
-fn handle_cmd_byte(cmd: u8) {
-    match UdsServiceRequestByte::from(cmd) {
-        Standard(DiagnosticSessionControl) => {
-            // handle_diag_session()
-        }
-        Standard(EcuReset) => {
-            // handle_ecu_reset()
-        }
-        Extended(0x42) => {
-            // handle_custom_cmd_42()
-        }
-        _ => {
-            // handle all other commands
-        }
-    }
-}
-```
-
-`UdsServiceResponse` holds the positive response SID (request SID | `0x40`) of each service.
-
-```rust
-use automotive_diag::uds2020::{UdsServiceRequest, UdsServiceResponse};
-
-let resp = UdsServiceRequest::EcuReset.response();
-assert_eq!(resp, UdsServiceResponse::EcuReset);
-assert_eq!(u8::from(resp), 0x51);
-assert_eq!(UdsServiceResponse::from_repr(0x51), Some(resp));
-assert_eq!(resp.request(), UdsServiceRequest::EcuReset);
 ```
 
 ### Matching on `#[non_exhaustive]` enums

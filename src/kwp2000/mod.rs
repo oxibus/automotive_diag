@@ -1,4 +1,4 @@
-//! Module for [Keyword protocol 2000](https://en.wikipedia.org/wiki/Keyword_Protocol_2000) - ISO-142330.
+//! Module for [Keyword protocol 2000](https://en.wikipedia.org/wiki/Keyword_Protocol_2000) - ISO 14230-3.
 //!
 //! This module is written to be 100% compliant with the following vehicle manufactures
 //! which use KWP2000:

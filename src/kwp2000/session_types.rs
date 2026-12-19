@@ -34,7 +34,7 @@ pub enum KwpSessionType {
     /// its low power state, the ECU will reject the request.
     Standby = 0x89,
     /// In this mode, the ECU will remain active, but will disable
-    /// all normal CAN/LIN communication with the vehicle, effectively putting
+    /// all normal communication with the vehicle, effectively putting
     /// the ECU to sleep. IMPORTANT. If the ECU is power cycled, it will
     /// reboot in this mode.
     Passive = 0x90,
