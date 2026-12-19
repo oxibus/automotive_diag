@@ -10,7 +10,7 @@ python_test!(
     VerifyCertificateUnidirectional
 );
 
-/// [`UdsCommand::Authentication`](crate::uds2020::UdsCommand::Authentication) sub-function definitions
+/// [`UdsServiceRequest::Authentication`](crate::uds2020::UdsServiceRequest::Authentication) sub-function definitions
 #[repr(u8)]
 #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]

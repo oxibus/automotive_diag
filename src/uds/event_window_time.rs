@@ -1,7 +1,7 @@
 enum_wrapper!(uds, EventWindowTime, EventWindowTimeByte);
 python_test!(uds, EventWindowTime, InfiniteTimeToResponse, Short);
 
-/// [`UdsCommand::ResponseOnEvent`](crate::uds2020::UdsCommand::ResponseOnEvent) `eventWindowTime` values.
+/// [`UdsServiceRequest::ResponseOnEvent`](crate::uds2020::UdsServiceRequest::ResponseOnEvent) `eventWindowTime` values.
 ///
 /// Defined in ISO 14229-1:2020 10.9.2.3 (`eventWindowTime` parameter definition). All other
 /// values (`0x00`, `0x01`, and `0x09..=0xFF`) are reserved by ISO/SAE, and are held by

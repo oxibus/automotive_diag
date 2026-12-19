@@ -6,7 +6,7 @@ python_test!(
     ClearDynamicallyDefinedDataIdentifier
 );
 
-/// [`UdsCommand::DynamicallyDefineDataIdentifier`](crate::uds2020::UdsCommand::DynamicallyDefineDataIdentifier) sub-function definitions
+/// [`UdsServiceRequest::DynamicallyDefineDataIdentifier`](crate::uds2020::UdsServiceRequest::DynamicallyDefineDataIdentifier) sub-function definitions
 #[repr(u8)]
 #[derive(strum::FromRepr, Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "bin-proto", derive(bin_proto::BitEncode))]

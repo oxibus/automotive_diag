@@ -13,7 +13,6 @@ python_test!(obd2, FuelTypeCoding, NotAvailable, Gasoline);
 #[cfg_attr(feature = "iter", derive(strum::EnumIter))]
 #[cfg_attr(feature = "pyo3", pyo3::pyclass(eq, eq_int, from_py_object))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[allow(clippy::upper_case_acronyms)]
 #[non_exhaustive]
 pub enum FuelTypeCoding {
     /// Fuel type unavailable
@@ -27,9 +26,9 @@ pub enum FuelTypeCoding {
     /// Diesel engine
     Diesel = 4,
     /// LPG engine
-    LPG = 5,
+    Lpg = 5,
     /// CNG engine
-    CNG = 6,
+    Cng = 6,
     /// Propane engine
     Propane = 7,
     /// Electric engine
@@ -41,9 +40,9 @@ pub enum FuelTypeCoding {
     /// Bifuel engine running ethanol as primary
     BifuelEthanol = 11,
     /// Bifuel engine running LPG as primary
-    BifuelLPG = 12,
+    BifuelLpg = 12,
     /// Bifuel engine running CNG as primary
-    BifuelCNG = 13,
+    BifuelCng = 13,
     /// Bifuel engine running propane as primary
     BifuelPropane = 14,
     /// Bifuel engine running electricity as primary

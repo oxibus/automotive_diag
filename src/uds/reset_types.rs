@@ -41,7 +41,7 @@ pub enum ResetType {
     ///
     /// This typically results in the preservation of non-volatile memory,
     /// but volatile memory will be re-initialized
-    KeyOffReset = 0x02,
+    KeyOffOnReset = 0x02,
 
     /// Signals the ECU to perform a soft reset, simply rebooting the current
     /// application running on it.
