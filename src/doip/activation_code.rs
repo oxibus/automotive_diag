@@ -41,12 +41,18 @@ pub enum ActivationCode {
     DeniedUnknownSourceAddress = 0x00,
 
     /// Denied TCP Sockets Full
+    ///
+    /// All TCP sockets of the entity are already registered and active.
     DeniedTcpSocketsFull = 0x01,
 
     /// Denied TCP Socket Already Connected
+    ///
+    /// The source address differs from the one already registered on this TCP socket.
     DeniedTcpSocketAlreadyConnected = 0x02,
 
     /// Denied Source Is Already Active
+    ///
+    /// The source address is already registered on a different TCP socket.
     DeniedSourceIsAlreadyActive = 0x03,
 
     /// Denied Missing Authentication
@@ -66,4 +72,30 @@ pub enum ActivationCode {
 
     /// Activated Confirmation Required
     ActivatedConfirmationRequired = 0x11,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn byte_boundaries() {
+        for (byte, kind) in [
+            (0x0F, "reserved"),
+            (0x10, "standard"),
+            (0x11, "standard"),
+            (0x12, "reserved"),
+            (0xDF, "reserved"),
+            (0xE0, "oem"),
+            (0xFE, "oem"),
+            (0xFF, "reserved"),
+        ] {
+            let actual = match ActivationCodeByte::from_raw(byte) {
+                ActivationCodeByte::Standard(_) => "standard",
+                ActivationCodeByte::VehicleManufacturerSpecific(_) => "oem",
+                ActivationCodeByte::IsoSaeReserved(_) => "reserved",
+            };
+            assert_eq!(actual, kind, "{byte:#04X}");
+        }
+    }
 }

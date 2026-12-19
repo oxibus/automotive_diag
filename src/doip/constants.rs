@@ -9,12 +9,40 @@ pub const DOIP_PORT: u16 = 13400;
 /// `TLS_DATA`).
 pub const DOIP_TLS_PORT: u16 = 3496;
 
+/// Length in bytes of the `DoIP` generic header: version, inverse version, payload type and
+/// payload length.
+pub const DOIP_HEADER_LEN: usize = 8;
+
+/// Payload length in bytes of a generic `DoIP` header negative acknowledge: the `NackCode`.
+pub const DOIP_GENERIC_NACK_LEN: usize = 1;
+
+/// Payload length in bytes of a routing activation request without the optional OEM field:
+/// source address, activation type and 4 reserved bytes.
+pub const DOIP_ROUTING_ACTIVATION_REQUEST_LEN: usize = 7;
+
+/// Payload length in bytes of a routing activation request with the optional OEM field.
+pub const DOIP_ROUTING_ACTIVATION_REQUEST_OEM_LEN: usize = 11;
+
+/// Payload length in bytes of a routing activation response without the optional OEM field.
+pub const DOIP_ROUTING_ACTIVATION_RESPONSE_LEN: usize = 9;
+
+/// Payload length in bytes of a routing activation response with the optional OEM field.
+pub const DOIP_ROUTING_ACTIVATION_RESPONSE_OEM_LEN: usize = 13;
+
+/// Payload length in bytes of a vehicle announcement or identification response without the
+/// optional VIN/GID sync status.
+pub const DOIP_VEHICLE_ANNOUNCEMENT_LEN: usize = 32;
+
+/// Payload length in bytes of a vehicle announcement or identification response including
+/// the VIN/GID sync status.
+pub const DOIP_VEHICLE_ANNOUNCEMENT_SYNC_LEN: usize = 33;
+
 /// Length in bytes of a VIN (ISO 3779), as carried in vehicle identification messages
-/// (ISO 13400-2:2019, Table 1 / Table 5).
+/// (ISO 13400-2:2019, Table 1 / Table 5). Also the payload length of a VIN request.
 pub const DOIP_VIN_LEN: usize = 17;
 
 /// Length in bytes of an `EID` (entity identification, usually a MAC address) in vehicle
-/// identification messages (ISO 13400-2:2019, Table 5).
+/// identification messages (ISO 13400-2:2019, Table 5). Also the payload length of an EID request.
 pub const DOIP_EID_LEN: usize = 6;
 
 /// Length in bytes of a `GID` (group identification) in vehicle announcement messages

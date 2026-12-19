@@ -56,9 +56,13 @@ compact_enum! {
         EntityStatusResponse = 0x4002,
 
         /// Power Information Request
+        ///
+        /// Also known as diagnostic power mode information request.
         PowerInformationRequest = 0x4003,
 
         /// Power Information Response
+        ///
+        /// Also known as diagnostic power mode information response.
         PowerInformationResponse = 0x4004,
 
         /// Diagnostic Message
