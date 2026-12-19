@@ -1,4 +1,4 @@
-enum_wrapper!(doip, DiagnosticNackCode, DiagnosticNackCodeByte, display = @"10387153187284031830");
+enum_wrapper!(doip, DiagnosticNackCode, DiagnosticNackCodeByte, display = @"11490527767316528326");
 python_test!(
     doip,
     DiagnosticNackCode,
@@ -41,4 +41,10 @@ pub enum DiagnosticNackCode {
 
     /// Transport Protocol Error
     TransportProtocolError = 0x08,
+
+    /// Target Busy
+    ///
+    /// Added in ISO 13400-2:2025: the target is a single-client node that is busy with another
+    /// request.
+    TargetBusy = 0x09,
 }
