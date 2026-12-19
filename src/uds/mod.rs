@@ -63,3 +63,25 @@ pub use security_access::*;
 pub use session_types::*;
 pub use sub_function::*;
 pub use transmission_mode::*;
+
+// Deprecated 0.1.x names, so upgrading users get a hint instead of an unresolved path.
+// Remove in the next breaking release.
+macro_rules! deprecated_alias {
+    ($( $old:ident => $new:ty, $note:literal; )+) => {$(
+        #[doc = concat!("Use [`", stringify!($new), "`].")]
+        #[deprecated(since = "0.5.0", note = $note)]
+        pub type $old = $new;
+    )+};
+}
+deprecated_alias! {
+    UdsCommand => crate::uds2020::UdsServiceRequest,
+        "renamed to `UdsServiceRequest`, defined per edition in `automotive_diag::{uds2006, uds2013, uds2020}`";
+    UdsCommandByte => crate::uds2020::UdsServiceRequestByte,
+        "renamed to `UdsServiceRequestByte`, defined per edition in `automotive_diag::{uds2006, uds2013, uds2020}`";
+    UdsError => crate::uds2020::NegativeResponseCode,
+        "renamed to `NegativeResponseCode`, defined per edition in `automotive_diag::{uds2006, uds2013, uds2020}`";
+    UdsErrorByte => crate::uds2020::NegativeResponseCodeByte,
+        "renamed to `NegativeResponseCodeByte`, defined per edition in `automotive_diag::{uds2006, uds2013, uds2020}`";
+    PeriodicTransmissionMode => TransmissionMode, "renamed to `TransmissionMode`";
+    PeriodicTransmissionModeByte => TransmissionModeByte, "renamed to `TransmissionModeByte`";
+}
