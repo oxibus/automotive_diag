@@ -29,6 +29,7 @@ mod scaling_byte;
 mod scaling_byte_ext;
 mod scaling_formula_identifier;
 mod security_access;
+pub(crate) mod service_identifier;
 mod session_types;
 mod sub_function;
 mod transmission_mode;
