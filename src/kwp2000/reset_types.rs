@@ -5,6 +5,8 @@ python_test!(kwp2000, ResetType, PowerOnReset, NonVolatileMemoryReset);
 
 /// ECU Reset types
 ///
+/// Reset type values vary by manufacturer.
+///
 /// Command support matrix
 ///
 /// | `ResetType` | Support by ECUs |
