@@ -3,22 +3,30 @@
 //! The editions define different identifiers and ranges, so each has its own
 //! `DataIdentifier` and `DataIdentifierWord` in `uds2006`, `uds2013` and `uds2020`.
 
-/// Generate the `DataIdentifierWord` of an edition with [`range_enum!`].
+/// Generate the `DataIdentifierWord` of an edition with [`range_enum!`]. The ranges that differ
+/// between the editions are parameters; `edr` is omitted by editions without EDR entries.
 macro_rules! data_identifier_word {
-    (uds2006,) => {
+    (
+        vehicle_manufacturer_specific: $vms:pat,
+        legislative_use: $legislative:pat,
+        obd: $obd:pat,
+        obd_monitor: $obd_monitor:pat,
+        safety_system: $safety:pat
+        $(, edr_entry: $edr:pat)? $(,)?
+    ) => {
         range_enum! {
             /// Any 16-bit data identifier: either a [`DataIdentifier`] defined by ISO 14229-1, or a
             /// value of one of its reserved or specific ranges (Annex C.1).
             pub enum DataIdentifierWord(u16) {
                 /// A value defined by [`DataIdentifier`]
                 Standard(DataIdentifier),
-                /// Vehicle manufacturer specific: `0x0100..=0xEFFF`, `0xF010..=0xF0FF`
-                VehicleManufacturerSpecific(VehicleManufacturerSpecificDid) = 0x0100..=0xEFFF | 0xF010..=0xF0FF,
-        /// Reserved for legislative use: `0xFB00..=0xFCFF`
-        LegislativeUse(LegislativeUseDid) = 0xFB00..=0xFCFF,
+                #[doc = concat!("Vehicle manufacturer specific: `", stringify!($vms), "`")]
+                VehicleManufacturerSpecific(VehicleManufacturerSpecificDid) = $vms,
+                #[doc = concat!("Reserved for legislative use: `", stringify!($legislative), "`")]
+                LegislativeUse(LegislativeUseDid) = $legislative,
                 /// Network configuration data for tractor-trailer applications: `0xF000..=0xF00F`
                 TractorTrailerNetworkConfiguration(TractorTrailerNetworkConfigurationDid) = 0xF000..=0xF00F,
-                /// Identification option, vehicle manufacturer specific: `0xF100..=0xF17F`, `0xF1A0..=0xF1EF`
+                /// Identification option, vehicle manufacturer specific: `0xF100..=0xF17F | 0xF1A0..=0xF1EF`
                 IdentificationVehicleManufacturerSpecific(IdentificationVehicleManufacturerSpecificDid) = 0xF100..=0xF17F | 0xF1A0..=0xF1EF,
                 /// Identification option, system supplier specific: `0xF1F0..=0xF1FF`
                 IdentificationSystemSupplierSpecific(IdentificationSystemSupplierSpecificDid) = 0xF1F0..=0xF1FF,
@@ -27,112 +35,62 @@ macro_rules! data_identifier_word {
                 Periodic(PeriodicDid) = 0xF200..=0xF2FF,
                 /// Dynamically defined data identifier `0xF300 | n`, see `DynamicallyDefineDataIdentifier` (SID 0x2C)
                 DynamicallyDefined(DynamicallyDefinedDid) = 0xF300..=0xF3FF,
-                /// OBD data identifier: `0xF400..=0xF5FF`
-                Obd(ObdDid) = 0xF400..=0xF5FF,
-                /// OBD monitor data identifier: `0xF600..=0xF7FF`
-                ObdMonitor(ObdMonitorDid) = 0xF600..=0xF7FF,
+                #[doc = concat!("OBD data identifier: `", stringify!($obd), "`")]
+                Obd(ObdDid) = $obd,
+                #[doc = concat!("OBD monitor data identifier: `", stringify!($obd_monitor), "`")]
+                ObdMonitor(ObdMonitorDid) = $obd_monitor,
                 /// OBD info type data identifier: `0xF800..=0xF8FF`
                 ObdInfoType(ObdInfoTypeDid) = 0xF800..=0xF8FF,
                 /// Tachograph data identifier: `0xF900..=0xF9FF`
                 Tachograph(TachographDid) = 0xF900..=0xF9FF,
                 /// Airbag deployment: `0xFA00..=0xFA0F`
                 AirbagDeployment(AirbagDeploymentDid) = 0xFA00..=0xFA0F,
-                /// Safety system: `0xFA10..=0xFAFF`
-                SafetySystem(SafetySystemDid) = 0xFA10..=0xFAFF,
+                $(
+                    #[doc = concat!("Event data recorder (EDR) entry: `", stringify!($edr), "`")]
+                    EdrEntry(EdrEntryDid) = $edr,
+                )?
+                #[doc = concat!("Safety system: `", stringify!($safety), "`")]
+                SafetySystem(SafetySystemDid) = $safety,
                 /// System supplier specific: `0xFD00..=0xFEFF`
                 SystemSupplierSpecific(SystemSupplierSpecificDid) = 0xFD00..=0xFEFF,
-                /// Reserved by ISO/SAE: `0x0000..=0x00FF`, `0xF18F`, `0xFF00..=0xFFFF`
+                /// Reserved by ISO/SAE: all values that are neither defined nor in another range.
                 else IsoSaeReserved(IsoSaeReservedDid),
             }
         }
+    };
+}
+
+/// Call [`data_identifier_word!`] with the ranges of an edition (ISO 14229-1 Annex C.1, Table C.1).
+macro_rules! data_identifier_ranges {
+    (uds2006,) => {
+        data_identifier_word!(
+            vehicle_manufacturer_specific: 0x0100..=0xEFFF | 0xF010..=0xF0FF,
+            legislative_use: 0xFB00..=0xFCFF,
+            obd: 0xF400..=0xF5FF,
+            obd_monitor: 0xF600..=0xF7FF,
+            safety_system: 0xFA10..=0xFAFF,
+        );
     };
     (uds2013,) => {
-        range_enum! {
-            /// Any 16-bit data identifier: either a [`DataIdentifier`] defined by ISO 14229-1, or a
-            /// value of one of its reserved or specific ranges (Annex C.1).
-            pub enum DataIdentifierWord(u16) {
-                /// A value defined by [`DataIdentifier`]
-                Standard(DataIdentifier),
-                /// Vehicle manufacturer specific: `0x0100..=0xA5FF`, `0xA800..=0xACFF`, `0xB000..=0xB1FF`, `0xC000..=0xC2FF`, `0xCF00..=0xEFFF`, `0xF010..=0xF0FF`
-                VehicleManufacturerSpecific(VehicleManufacturerSpecificDid) = 0x0100..=0xA5FF | 0xA800..=0xACFF | 0xB000..=0xB1FF | 0xC000..=0xC2FF | 0xCF00..=0xEFFF | 0xF010..=0xF0FF,
-        /// Reserved for legislative use: `0xA600..=0xA7FF`, `0xAD00..=0xAFFF`, `0xB200..=0xBFFF`, `0xC300..=0xCEFF`, `0xFB00..=0xFCFF`
-        LegislativeUse(LegislativeUseDid) = 0xA600..=0xA7FF | 0xAD00..=0xAFFF | 0xB200..=0xBFFF | 0xC300..=0xCEFF | 0xFB00..=0xFCFF,
-                /// Network configuration data for tractor-trailer applications: `0xF000..=0xF00F`
-                TractorTrailerNetworkConfiguration(TractorTrailerNetworkConfigurationDid) = 0xF000..=0xF00F,
-                /// Identification option, vehicle manufacturer specific: `0xF100..=0xF17F`, `0xF1A0..=0xF1EF`
-                IdentificationVehicleManufacturerSpecific(IdentificationVehicleManufacturerSpecificDid) = 0xF100..=0xF17F | 0xF1A0..=0xF1EF,
-                /// Identification option, system supplier specific: `0xF1F0..=0xF1FF`
-                IdentificationSystemSupplierSpecific(IdentificationSystemSupplierSpecificDid) = 0xF1F0..=0xF1FF,
-                /// Periodic data identifier `0xF200 | n`, where `n` is the identifier used by
-                /// `ReadDataByPeriodicIdentifier` (SID 0x2A)
-                Periodic(PeriodicDid) = 0xF200..=0xF2FF,
-                /// Dynamically defined data identifier `0xF300 | n`, see `DynamicallyDefineDataIdentifier` (SID 0x2C)
-                DynamicallyDefined(DynamicallyDefinedDid) = 0xF300..=0xF3FF,
-                /// OBD data identifier: `0xF400..=0xF5FF`
-                Obd(ObdDid) = 0xF400..=0xF5FF,
-                /// OBD monitor data identifier: `0xF600..=0xF7FF`
-                ObdMonitor(ObdMonitorDid) = 0xF600..=0xF7FF,
-                /// OBD info type data identifier: `0xF800..=0xF8FF`
-                ObdInfoType(ObdInfoTypeDid) = 0xF800..=0xF8FF,
-                /// Tachograph data identifier: `0xF900..=0xF9FF`
-                Tachograph(TachographDid) = 0xF900..=0xF9FF,
-                /// Airbag deployment: `0xFA00..=0xFA0F`
-                AirbagDeployment(AirbagDeploymentDid) = 0xFA00..=0xFA0F,
-        /// Event data recorder (EDR) entry: `0xFA13..=0xFA18`
-        EdrEntry(EdrEntryDid) = 0xFA13..=0xFA18,
-                /// Safety system: `0xFA19..=0xFAFF`
-                SafetySystem(SafetySystemDid) = 0xFA19..=0xFAFF,
-                /// System supplier specific: `0xFD00..=0xFEFF`
-                SystemSupplierSpecific(SystemSupplierSpecificDid) = 0xFD00..=0xFEFF,
-                /// Reserved by ISO/SAE: `0x0000..=0x00FF`, `0xF18F`, `0xFF01..=0xFFFF`
-                else IsoSaeReserved(IsoSaeReservedDid),
-            }
-        }
+        data_identifier_word!(
+            vehicle_manufacturer_specific: 0x0100..=0xA5FF | 0xA800..=0xACFF | 0xB000..=0xB1FF | 0xC000..=0xC2FF | 0xCF00..=0xEFFF | 0xF010..=0xF0FF,
+            legislative_use: 0xA600..=0xA7FF | 0xAD00..=0xAFFF | 0xB200..=0xBFFF | 0xC300..=0xCEFF | 0xFB00..=0xFCFF,
+            obd: 0xF400..=0xF5FF,
+            obd_monitor: 0xF600..=0xF7FF,
+            safety_system: 0xFA19..=0xFAFF,
+            edr_entry: 0xFA13..=0xFA18,
+        );
     };
     (uds2020,) => {
-        range_enum! {
-            /// Any 16-bit data identifier: either a [`DataIdentifier`] defined by ISO 14229-1, or a
-            /// value of one of its reserved or specific ranges (Annex C.1).
-            pub enum DataIdentifierWord(u16) {
-                /// A value defined by [`DataIdentifier`]
-                Standard(DataIdentifier),
-                /// Vehicle manufacturer specific: `0x0100..=0xA5FF`, `0xA800..=0xACFF`, `0xB000..=0xB1FF`, `0xC000..=0xC2FF`, `0xCF00..=0xEFFF`, `0xF010..=0xF0FF`
-                VehicleManufacturerSpecific(VehicleManufacturerSpecificDid) = 0x0100..=0xA5FF | 0xA800..=0xACFF | 0xB000..=0xB1FF | 0xC000..=0xC2FF | 0xCF00..=0xEFFF | 0xF010..=0xF0FF,
-        /// Reserved for legislative use: `0xA600..=0xA7FF`, `0xAD00..=0xAFFF`, `0xB200..=0xBFFF`, `0xC300..=0xCEFF`, `0xFB00..=0xFCFF`
-        LegislativeUse(LegislativeUseDid) = 0xA600..=0xA7FF | 0xAD00..=0xAFFF | 0xB200..=0xBFFF | 0xC300..=0xCEFF | 0xFB00..=0xFCFF,
-                /// Network configuration data for tractor-trailer applications: `0xF000..=0xF00F`
-                TractorTrailerNetworkConfiguration(TractorTrailerNetworkConfigurationDid) = 0xF000..=0xF00F,
-                /// Identification option, vehicle manufacturer specific: `0xF100..=0xF17F`, `0xF1A0..=0xF1EF`
-                IdentificationVehicleManufacturerSpecific(IdentificationVehicleManufacturerSpecificDid) = 0xF100..=0xF17F | 0xF1A0..=0xF1EF,
-                /// Identification option, system supplier specific: `0xF1F0..=0xF1FF`
-                IdentificationSystemSupplierSpecific(IdentificationSystemSupplierSpecificDid) = 0xF1F0..=0xF1FF,
-                /// Periodic data identifier `0xF200 | n`, where `n` is the identifier used by
-                /// `ReadDataByPeriodicIdentifier` (SID 0x2A)
-                Periodic(PeriodicDid) = 0xF200..=0xF2FF,
-                /// Dynamically defined data identifier `0xF300 | n`, see `DynamicallyDefineDataIdentifier` (SID 0x2C)
-                DynamicallyDefined(DynamicallyDefinedDid) = 0xF300..=0xF3FF,
-                /// OBD data identifier: `0xF400..=0xF5FF`, `0xF700..=0xF7FF`
-                Obd(ObdDid) = 0xF400..=0xF5FF | 0xF700..=0xF7FF,
-                /// OBD monitor data identifier: `0xF600..=0xF6FF`
-                ObdMonitor(ObdMonitorDid) = 0xF600..=0xF6FF,
-                /// OBD info type data identifier: `0xF800..=0xF8FF`
-                ObdInfoType(ObdInfoTypeDid) = 0xF800..=0xF8FF,
-                /// Tachograph data identifier: `0xF900..=0xF9FF`
-                Tachograph(TachographDid) = 0xF900..=0xF9FF,
-                /// Airbag deployment: `0xFA00..=0xFA0F`
-                AirbagDeployment(AirbagDeploymentDid) = 0xFA00..=0xFA0F,
-        /// Event data recorder (EDR) entry: `0xFA13..=0xFA18`
-        EdrEntry(EdrEntryDid) = 0xFA13..=0xFA18,
-                /// Safety system: `0xFA19..=0xFAFF`
-                SafetySystem(SafetySystemDid) = 0xFA19..=0xFAFF,
-                /// System supplier specific: `0xFD00..=0xFEFF`
-                SystemSupplierSpecific(SystemSupplierSpecificDid) = 0xFD00..=0xFEFF,
-                /// Reserved by ISO/SAE: `0x0000..=0x00FF`, `0xFF02..=0xFFFF`
-                else IsoSaeReserved(IsoSaeReservedDid),
-            }
-        }
+        data_identifier_word!(
+            vehicle_manufacturer_specific: 0x0100..=0xA5FF | 0xA800..=0xACFF | 0xB000..=0xB1FF | 0xC000..=0xC2FF | 0xCF00..=0xEFFF | 0xF010..=0xF0FF,
+            legislative_use: 0xA600..=0xA7FF | 0xAD00..=0xAFFF | 0xB200..=0xBFFF | 0xC300..=0xCEFF | 0xFB00..=0xFCFF,
+            obd: 0xF400..=0xF5FF | 0xF700..=0xF7FF,
+            obd_monitor: 0xF600..=0xF6FF,
+            safety_system: 0xFA19..=0xFAFF,
+            edr_entry: 0xFA13..=0xFA18,
+        );
     };
-
 }
 
 /// Generate the tests of the types of an edition.
@@ -269,7 +227,7 @@ edition_enum! {
         TransportLayerSegmentationSupport = 0xFF01,
     }
     macros {
-        data_identifier_word!();
+        data_identifier_ranges!();
         data_identifier_tests!();
     }
 }
