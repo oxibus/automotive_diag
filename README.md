@@ -71,7 +71,7 @@ Every value is a Rust `enum` that converts to and from its numeric value:
 | number → enum    | `T::from_repr(u8)`                          |
 | enum → number    | `u8::from(value)` or `value.to_repr()` (`const fn`) |
 
-`uds::DataIdentifier`, `uds::RoutineIdentifier` and `doip::PayloadType` are single-value structs rather than enums.
+`uds2020::DataIdentifier` (and the other editions), `uds::RoutineIdentifier` and `doip::PayloadType` are single-value structs rather than enums.
 Their variants are associated constants (e.g. `DataIdentifier::Vin`), so `as u16` does not work:
 use `to_repr()` or `u16::from(value)` instead.
 
@@ -86,17 +86,17 @@ Some types instead map each value to either `Standard(T)` or a range defined by 
 Each range variant holds a type that can only be created from a value inside that range.
 Examples: `doip::PayloadTypeWord`, `uds::DtcGroup`, `uds::FormulaIdentifierByte`, `uds::FunctionalGroupIdentifierByte`.
 
-`uds::DataIdentifierWord` maps every 16-bit data identifier to either a standard `uds::DataIdentifier`
-or an ISO 14229-1 range, such as `Periodic(u8)` or `VehicleManufacturerSpecific(...)`.
+`uds2020::DataIdentifierWord` (and the other editions) maps every 16-bit data identifier to either a standard `DataIdentifier`
+or an ISO 14229-1 range, such as `Periodic(...)` or `VehicleManufacturerSpecific(...)`.
 
 ### ISO 14229-1 editions
 
-`UdsServiceRequest`, `UdsServiceResponse`, `DtcSubFunction` and `NegativeResponseCode` (and the `...Byte` types) differ between ISO 14229-1 editions,
+`UdsServiceRequest`, `UdsServiceResponse`, `DtcSubFunction`, `DataIdentifier`, `ResponseOnEventType` and `NegativeResponseCode` (and the `...Byte` and `...Word` types) differ between ISO 14229-1 editions,
 so each edition has its own types in the `uds2006`, `uds2013` and `uds2020` modules.
 Editions that define the same values share the type, e.g. `uds2013::NegativeResponseCode` is the same as `uds2006::NegativeResponseCode`.
 All other types do not differ between the editions that define them, and live directly in `uds`.
 If the edition is not known in advance, `uds::Edition::from_uds_version` identifies it from the value of
-DID `0xFF00` (`uds::DataIdentifier::UdsVersion`).
+DID `0xFF00` (`uds2013::DataIdentifier::UdsVersion`).
 
 ```rust
 use automotive_diag::uds::Edition;
