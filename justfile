@@ -55,7 +55,6 @@ build-thumbv7em-none-eabi:  (rustup-add-target 'thumbv7em-none-eabi')
 # Clean all build artifacts
 clean:
     cargo clean
-    rm -f Cargo.lock
 
 # Run cargo clippy to lint the code
 clippy *args:
