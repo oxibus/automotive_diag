@@ -13,6 +13,9 @@ mod payload_type;
 mod power_mode;
 mod protocol_version;
 mod sync_status;
+mod target_protocol;
+mod tp_status_code;
+mod tp_status_type;
 
 pub use action_code::*;
 pub use activation_code::*;
@@ -27,3 +30,6 @@ pub use payload_type::*;
 pub use power_mode::*;
 pub use protocol_version::*;
 pub use sync_status::*;
+pub use target_protocol::*;
+pub use tp_status_code::*;
+pub use tp_status_type::*;

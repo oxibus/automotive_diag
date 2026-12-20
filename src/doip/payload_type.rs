@@ -1,6 +1,6 @@
 enum_impls!(@tests doip, PayloadType, u16);
 bin_proto_word_wrapper_test!(doip, PayloadType, PayloadTypeWord);
-assert_display_hash!(PayloadType, @"5886519332798079216");
+assert_display_hash!(PayloadType, @"6140498401521154007");
 python_test!(doip, PayloadType, GenericNack, VehicleIdentificationRequest);
 
 range_enum! {
@@ -73,5 +73,8 @@ compact_enum! {
 
         /// Diagnostic Message Negative Acknowledgement
         DiagnosticMessageNack = 0x8003,
+
+        /// Transport Protocol Status of a gatewayed request on a vehicle sub-network
+        TransportProtocolStatus = 0x9001,
     }
 }
