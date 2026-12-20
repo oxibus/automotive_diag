@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/oxibus/automotive_diag/compare/v0.5.0...v0.6.0) - 2026-12-20
+
+### Added
+
+- *(uds)* [**breaking**] define DataIdentifier and DataIdentifierWord per ISO 14229-1 edition ([#142](https://github.com/oxibus/automotive_diag/pull/142))
+- *(doip)* add ISO 13400-2:2025 transport protocol status and TargetBusy NACK ([#139](https://github.com/oxibus/automotive_diag/pull/139))
+- *(doip)* add header/payload length constants, clarify activation code docs ([#137](https://github.com/oxibus/automotive_diag/pull/137))
+- *(uds)* add RoutineIdentifier and OnTimerInterrupt event type ([#134](https://github.com/oxibus/automotive_diag/pull/134))
+- *(kwp2000)* add missing SIDs and NRCs, fix docs ([#135](https://github.com/oxibus/automotive_diag/pull/135))
+
+### Fixed
+
+- *(obd2)* [**breaking**] correct DataPid 0x63-0x68, add PIDs 0x69-0xC8, update docs ([#136](https://github.com/oxibus/automotive_diag/pull/136))
+
+### Other
+
+- widen dependency ranges to tested minimums ([#140](https://github.com/oxibus/automotive_diag/pull/140))
+
 ## [0.5.0](https://github.com/oxibus/automotive_diag/compare/v0.4.0...v0.5.0) - 2026-12-19
 
 ### Added

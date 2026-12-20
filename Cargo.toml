@@ -1,6 +1,6 @@
 [package]
 name = "automotive_diag"
-version = "0.5.0"
+version = "0.6.0"
 description = "Unified Diagnostic Services/UDS (ISO-14229-1), KWP2000 (ISO 14230-3), OBD-II (SAE J1979), and DoIP (ISO-13400) definitions to communicate with the road vehicle ECUs in Rust."
 authors = [
     "Yuri Astrakhan <YuriAstrakhan@gmail.com>",
