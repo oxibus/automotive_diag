@@ -45,7 +45,7 @@ pub enum DataPid {
     AuxInputStatus = 0x1E,
     RuntimeSinceStart = 0x1F,
     PidSupport2140 = 0x20,
-    MilRuntime = 0x21,
+    DistanceTraveledWithMilOn = 0x21,
     FuelRailPressure = 0x22,
     FuelRailGaugePressure = 0x23,
     OxygenSensor1LambdaVoltage = 0x24,
@@ -76,7 +76,6 @@ pub enum DataPid {
     CatTempBank2Sensor1 = 0x3D,
     CatTempBank1Sensor2 = 0x3E,
     CatTempBank2Sensor2 = 0x3F,
-    // FIXME: this was set to 0x20 in the original, but parsed from 0x40, so assume the correct value is 0x20
     PidSupport4160 = 0x40,
     MonitorStatusDriveCycle = 0x41,
     ControlModuleVoltage = 0x42,
@@ -112,9 +111,109 @@ pub enum DataPid {
     PidSupport6180 = 0x60,
     DriverDemandTorquePercent = 0x61,
     EngineTorquePercent = 0x62,
-    EngineTorqueData = 0x63,
-    AuxInputOutputSupport = 0x64,
-    MassAirFlowSensor2 = 0x65,
-    EngineCoolantTemp2 = 0x66,
-    IntakeAirTemp2 = 0x67,
+    /// Engine reference torque
+    ReferenceTorque = 0x63,
+    /// Engine percent torque at idle and at points 1-4 of the engine map
+    EngineTorqueData = 0x64,
+    AuxInputOutputSupport = 0x65,
+    MassAirFlowSensor = 0x66,
+    EngineCoolantTempSensors = 0x67,
+    IntakeAirTempSensors = 0x68,
+    /// Commanded, actual and error of EGR A and B
+    EgrControlAB = 0x69,
+    DieselIntakeAirFlowControl = 0x6A,
+    EgrTemperature = 0x6B,
+    ThrottleActuatorControlAB = 0x6C,
+    FuelPressureControl = 0x6D,
+    InjectionPressureControl = 0x6E,
+    BoostPressureControl = 0x70,
+    /// Variable geometry turbo control
+    VgtControl = 0x71,
+    WastegateControl = 0x72,
+    ExhaustPressure = 0x73,
+    TurbochargerRpm = 0x74,
+    TurbochargerATemp = 0x75,
+    TurbochargerBTemp = 0x76,
+    ChargeAirCoolerTemp = 0x77,
+    ExhaustGasTempBank1 = 0x78,
+    ExhaustGasTempBank2 = 0x79,
+    /// Particulate filter delta, inlet and outlet pressure
+    ParticulateFilterBank1Pressure = 0x7A,
+    /// Particulate filter delta, inlet and outlet pressure
+    ParticulateFilterBank2Pressure = 0x7B,
+    ParticulateFilterTemp = 0x7C,
+    /// Particulate matter not-to-exceed (NTE) control area status
+    ParticulateMatterNteStatus = 0x7E,
+    /// Total, idle and power take-off engine run time
+    EngineRunTime = 0x7F,
+    PidSupport81A0 = 0x80,
+    /// Run time with emission-increasing auxiliary emission control devices (AECD) 1-5 active
+    AecdRunTime1To5 = 0x81,
+    AecdRunTime6To10 = 0x82,
+    /// `NOx` sensors 1 and 2 of banks 1 and 2
+    NoxSensorsS1S2 = 0x83,
+    ManifoldSurfaceTemp = 0x84,
+    /// `NOx` reagent (e.g. urea) system
+    NoxReagentSystem = 0x85,
+    ParticulateMatterSensor = 0x86,
+    ScrInducementSystem = 0x88,
+    AecdRunTime11To15 = 0x89,
+    AecdRunTime16To20 = 0x8A,
+    DieselAftertreatment = 0x8B,
+    /// Wide-range lambda of oxygen sensors 1 and 2 of banks 1 and 2
+    OxygenSensorWideLambdaS1S2 = 0x8C,
+    AbsoluteThrottlePositionG = 0x8D,
+    EngineFrictionTorque = 0x8E,
+    ParticulateMatterSensorBanks = 0x8F,
+    /// World-wide harmonized OBD (WWH-OBD) vehicle information
+    WwhVehicleInfo = 0x90,
+    WwhEcuInfo = 0x91,
+    FuelSystemControl = 0x92,
+    WwhMilCounters = 0x93,
+    NoxWarningInducementCounters = 0x94,
+    /// Hybrid/EV system data
+    HybridEvSystemData = 0x9A,
+    /// Diesel exhaust fluid (DEF) sensor
+    DefSensor = 0x9B,
+    /// Wide-range lambda of oxygen sensors 3 and 4 of banks 1 and 2
+    OxygenSensorWideLambdaS3S4 = 0x9C,
+    EngineFuelRateAlternate = 0x9D,
+    ExhaustFlowRate = 0x9E,
+    FuelSystemPercentageUse = 0x9F,
+    PidSupportA1C0 = 0xA0,
+    /// Corrected `NOx` sensors 1 and 2 of banks 1 and 2
+    NoxSensorsCorrectedS1S2 = 0xA1,
+    CylinderFuelRate = 0xA2,
+    TransmissionActualGear = 0xA4,
+    DefDosing = 0xA5,
+    Odometer = 0xA6,
+    /// `NOx` sensors 3 and 4 of banks 1 and 2
+    NoxSensorsS3S4 = 0xA7,
+    /// Corrected `NOx` sensors 3 and 4 of banks 1 and 2
+    NoxSensorsCorrectedS3S4 = 0xA8,
+    PidSupportC1E0 = 0xC0,
+    FuelLevelInputAB = 0xC3,
+    ParticulateControlDiagnostic = 0xC4,
+    LowPressureFuelPressureAB = 0xC5,
+    /// Particulate control and reagent injection monitoring counters
+    EmissionMonitoringCounters = 0xC6,
+    DistanceSinceReflash = 0xC7,
+    /// Particulate (PCD) and `NOx` (NCD) control warning lamps
+    EmissionWarningLamps = 0xC8,
+}
+
+#[cfg(all(test, feature = "std", feature = "iter"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_all_pids() {
+        use strum::IntoEnumIterator as _;
+
+        let all = DataPid::iter()
+            .map(|p| format!("{:#04X} {p:?}", p.to_repr()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        insta::assert_snapshot!(all);
+    }
 }

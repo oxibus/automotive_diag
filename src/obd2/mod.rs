@@ -1,4 +1,4 @@
-//! Module for [On-board diagnostics](https://en.wikipedia.org/wiki/On-board_diagnostics) - ISO-9141
+//! Module for [On-board diagnostics](https://en.wikipedia.org/wiki/On-board_diagnostics) - SAE J1979 / ISO 15031-5 services, independent of the physical layer (J1850, ISO 9141-2, ISO 14230, CAN)
 
 mod command_2nd_air_status;
 mod commands;

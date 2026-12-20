@@ -1,4 +1,4 @@
-enum_wrapper!(obd2, Obd2Error, Obd2ErrorByte, display = @"5836240184362350709");
+enum_wrapper!(obd2, Obd2Error, Obd2ErrorByte, display = @"9540862391533347310");
 python_test!(obd2, Obd2Error, GeneralReject, FormatIncorrect);
 
 /// OBD2 Error definitions
@@ -16,8 +16,14 @@ python_test!(obd2, Obd2Error, GeneralReject, FormatIncorrect);
 pub enum Obd2Error {
     /// ECU general reject
     GeneralReject = 0x10,
+    /// Service is not supported
+    ServiceNotSupported = 0x11,
+    /// Sub-function (e.g. PID) is not supported
+    SubFunctionNotSupported = 0x12,
     /// Request message format was incorrect
     FormatIncorrect = 0x13,
+    /// Response would be too long for the transport
+    ResponseTooLong = 0x14,
     /// Requested data was out of range
     OutOfRange = 0x31,
     /// ECU is busy, repeat the request
@@ -36,13 +42,13 @@ pub enum Obd2Error {
     ExceedAttempts = 0x36,
 }
 
-/// FIXME: it seems there are more than one value for `ServiceNotSupportedInActiveSession` condition,
-/// so for now we just have a test here. In the future, it should be clarified as individual constants above.
+/// FIXME: `0x7E` and `0x7F` (UDS "not supported in active session") are not confirmed for OBD-II,
+/// so they are only matched here instead of being constants above.
 impl Obd2ErrorByte {
     /// Returns true if the error is one of the well-known "not supported" errors
     #[must_use]
     pub fn is_not_supported(self) -> bool {
-        matches!(self, Obd2ErrorByte::Extended(v) if v == 0x11 || v == 0x12 || v == 0x7E || v == 0x7F)
+        matches!(u8::from(self), 0x11 | 0x12 | 0x7E | 0x7F)
     }
 }
 
@@ -55,6 +61,13 @@ mod tests {
         for b in [0x11, 0x12, 0x7E, 0x7F] {
             assert!(Obd2ErrorByte::Extended(b).is_not_supported(), "{b:#04X}");
         }
+        for e in [
+            Obd2Error::ServiceNotSupported,
+            Obd2Error::SubFunctionNotSupported,
+        ] {
+            assert!(Obd2ErrorByte::Standard(e).is_not_supported(), "{e:?}");
+        }
+        assert!(!Obd2ErrorByte::Standard(Obd2Error::ResponseTooLong).is_not_supported());
         assert!(!Obd2ErrorByte::Extended(0x13).is_not_supported());
         assert!(!Obd2ErrorByte::Standard(Obd2Error::GeneralReject).is_not_supported());
     }
