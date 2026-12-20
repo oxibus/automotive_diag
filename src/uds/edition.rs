@@ -13,7 +13,7 @@ pub enum Edition {
 }
 
 impl Edition {
-    /// Decodes the value of DID `0xFF00` ([`DataIdentifier::UdsVersion`](crate::uds::DataIdentifier::UdsVersion))
+    /// Decodes the value of DID `0xFF00` ([`DataIdentifier::UdsVersion`](crate::uds2013::DataIdentifier::UdsVersion))
     /// by its major byte: `1` to `3` are the 2006, 2013 and 2020 editions, and newer ones are `None`.
     ///
     /// ISO 14229-1:2013 and :2020 (Annex C.5, Tables C.11 and C.12) define the bytes as major, minor,
