@@ -24,8 +24,8 @@ pub mod obd2;
 pub mod uds;
 
 // Each UDS edition has its own `UdsServiceRequest`, `UdsServiceResponse`, `DtcSubFunction`,
-// `NegativeResponseCode` and `ServiceIdentifier` types (and `*Byte` and range types), as the
-// editions define different values. All other UDS types are in `uds`.
+// `ResponseOnEventType`, `NegativeResponseCode` and `ServiceIdentifier` types (and `*Byte` and
+// range types), as the editions define different values. All other UDS types are in `uds`.
 
 /// [UDS](uds) types of ISO 14229-1:2006
 #[cfg(feature = "uds")]
@@ -33,6 +33,7 @@ pub mod uds2006 {
     pub use crate::uds::commands::uds2006::*;
     pub use crate::uds::negative_response_code::uds2006::*;
     pub use crate::uds::read_dtc_information::uds2006::*;
+    pub use crate::uds::response_on_event::uds2006::*;
     pub use crate::uds::service_identifier::uds2006::*;
 }
 
@@ -42,6 +43,7 @@ pub mod uds2013 {
     pub use crate::uds::commands::uds2013::*;
     pub use crate::uds::negative_response_code::uds2013::*;
     pub use crate::uds::read_dtc_information::uds2013::*;
+    pub use crate::uds::response_on_event::uds2013::*;
     pub use crate::uds::service_identifier::uds2013::*;
 }
 
@@ -51,6 +53,7 @@ pub mod uds2020 {
     pub use crate::uds::commands::uds2020::*;
     pub use crate::uds::negative_response_code::uds2020::*;
     pub use crate::uds::read_dtc_information::uds2020::*;
+    pub use crate::uds::response_on_event::uds2020::*;
     pub use crate::uds::service_identifier::uds2020::*;
 }
 
