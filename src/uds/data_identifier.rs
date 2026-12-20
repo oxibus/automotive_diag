@@ -99,7 +99,7 @@ macro_rules! data_identifier_tests {
     };
 }
 
-edition_display_hash!(DataIdentifier, @"[18346220820434587262, 14619463755071441384, 10795938331338295689]");
+edition_display_hash!(DataIdentifier, @"[18346220820434587262, 14619463755071441384, 15207127559683999871]");
 
 edition_enum! {
     /// Individually standardized UDS Data Identifiers (DIDs), used by e.g. `ReadDataByIdentifier`
@@ -109,98 +109,98 @@ edition_enum! {
     /// Use [`DataIdentifierWord`] to represent any 16-bit identifier, including the ones that belong
     /// to one of the ranges defined by the standard.
     pub struct DataIdentifier(u16) {
-            /// Boot Software Identification
-            BootSoftwareIdentification = 0xF180,
+        /// Boot Software Identification
+        BootSoftwareIdentification = 0xF180,
 
-            /// Application Software Identification
-            ApplicationSoftwareIdentification = 0xF181,
+        /// Application Software Identification
+        ApplicationSoftwareIdentification = 0xF181,
 
-            /// Application Data Identification
-            ApplicationDataIdentification = 0xF182,
+        /// Application Data Identification
+        ApplicationDataIdentification = 0xF182,
 
-            /// Boot Software Fingerprint
-            BootSoftwareFingerprint = 0xF183,
+        /// Boot Software Fingerprint
+        BootSoftwareFingerprint = 0xF183,
 
-            /// Application Software Fingerprint
-            ApplicationSoftwareFingerprint = 0xF184,
+        /// Application Software Fingerprint
+        ApplicationSoftwareFingerprint = 0xF184,
 
-            /// Application Data Fingerprint
-            ApplicationDataFingerprint = 0xF185,
+        /// Application Data Fingerprint
+        ApplicationDataFingerprint = 0xF185,
 
-            /// Active Diagnostic Session
-            ActiveDiagnosticSession = 0xF186,
+        /// Active Diagnostic Session
+        ActiveDiagnosticSession = 0xF186,
 
-            /// Vehicle Manufacturer Spare Part Number
-            VehicleManufacturerSparePartNumber = 0xF187,
+        /// Vehicle Manufacturer Spare Part Number
+        VehicleManufacturerSparePartNumber = 0xF187,
 
-            /// Vehicle Manufacturer ECU Software Number
-            VehicleManufacturerEcuSoftwareNumber = 0xF188,
+        /// Vehicle Manufacturer ECU Software Number
+        VehicleManufacturerEcuSoftwareNumber = 0xF188,
 
-            /// Vehicle Manufacturer ECU Software Version Number
-            VehicleManufacturerEcuSoftwareVersionNumber = 0xF189,
+        /// Vehicle Manufacturer ECU Software Version Number
+        VehicleManufacturerEcuSoftwareVersionNumber = 0xF189,
 
-            /// System Supplier Identifier
-            SystemSupplierIdentifier = 0xF18A,
+        /// System Supplier Identifier
+        SystemSupplierIdentifier = 0xF18A,
 
-            /// ECU Manufacturing Date
-            EcuManufacturingDate = 0xF18B,
+        /// ECU Manufacturing Date
+        EcuManufacturingDate = 0xF18B,
 
-            /// ECU Serial Number
-            EcuSerialNumber = 0xF18C,
+        /// ECU Serial Number
+        EcuSerialNumber = 0xF18C,
 
-            /// Supported Functional Units
-            SupportedFunctionalUnits = 0xF18D,
+        /// Supported Functional Units
+        SupportedFunctionalUnits = 0xF18D,
 
-            /// Vehicle Manufacturer Kit Assembly Part Number
-            VehicleManufacturerKitAssemblyPartNumber = 0xF18E,
+        /// Vehicle Manufacturer Kit Assembly Part Number
+        VehicleManufacturerKitAssemblyPartNumber = 0xF18E,
 
-            /// Vehicle Identification Number (VIN)
-            Vin = 0xF190,
+        /// Vehicle Identification Number (VIN)
+        Vin = 0xF190,
 
-            /// Vehicle Manufacturer ECU Hardware Number
-            VehicleManufacturerEcuHardwareNumber = 0xF191,
+        /// Vehicle Manufacturer ECU Hardware Number
+        VehicleManufacturerEcuHardwareNumber = 0xF191,
 
-            /// System Supplier ECU Hardware Number
-            SystemSupplierEcuHardwareNumber = 0xF192,
+        /// System Supplier ECU Hardware Number
+        SystemSupplierEcuHardwareNumber = 0xF192,
 
-            /// System Supplier ECU Hardware Version Number
-            SystemSupplierEcuHardwareVersionNumber = 0xF193,
+        /// System Supplier ECU Hardware Version Number
+        SystemSupplierEcuHardwareVersionNumber = 0xF193,
 
-            /// System Supplier ECU Software Number
-            SystemSupplierEcuSoftwareNumber = 0xF194,
+        /// System Supplier ECU Software Number
+        SystemSupplierEcuSoftwareNumber = 0xF194,
 
-            /// System Supplier ECU Software Version Number
-            SystemSupplierEcuSoftwareVersionNumber = 0xF195,
+        /// System Supplier ECU Software Version Number
+        SystemSupplierEcuSoftwareVersionNumber = 0xF195,
 
-            /// Exhaust Regulation or Type Approval Number
-            ExhaustRegulationOrTypeApprovalNumber = 0xF196,
+        /// Exhaust Regulation or Type Approval Number
+        ExhaustRegulationOrTypeApprovalNumber = 0xF196,
 
-            /// System Name or Engine Type
-            SystemNameOrEngineType = 0xF197,
+        /// System Name or Engine Type
+        SystemNameOrEngineType = 0xF197,
 
-            /// Repair Shop Code or Tester Serial Number
-            RepairShopCodeOrTesterSerialNumber = 0xF198,
+        /// Repair Shop Code or Tester Serial Number
+        RepairShopCodeOrTesterSerialNumber = 0xF198,
 
-            /// Programming Date
-            ProgrammingDate = 0xF199,
+        /// Programming Date
+        ProgrammingDate = 0xF199,
 
-            /// Calibration Repair Shop Code or Calibration Equipment Serial Number
-            CalibrationRepairShopCodeOrCalibrationEquipmentSerialNumber = 0xF19A,
+        /// Calibration Repair Shop Code or Calibration Equipment Serial Number
+        CalibrationRepairShopCodeOrCalibrationEquipmentSerialNumber = 0xF19A,
 
-            /// Calibration Date
-            CalibrationDate = 0xF19B,
+        /// Calibration Date
+        CalibrationDate = 0xF19B,
 
-            /// Calibration Equipment Software Number
-            CalibrationEquipmentSoftwareNumber = 0xF19C,
+        /// Calibration Equipment Software Number
+        CalibrationEquipmentSoftwareNumber = 0xF19C,
 
-            /// ECU Installation Date
-            EcuInstallationDate = 0xF19D,
+        /// ECU Installation Date
+        EcuInstallationDate = 0xF19D,
 
-            /// ODX File
-            OdxFile = 0xF19E,
+        /// ODX File
+        OdxFile = 0xF19E,
 
-            /// Entity
-            Entity = 0xF19F,
+        /// Entity
+        Entity = 0xF19F,
     }
     until2013 {}
     since2013 {
@@ -220,7 +220,7 @@ edition_enum! {
         /// Regulation X Software Identification Numbers
         RegulationXSoftwareIdentificationNumbers = 0xF18F,
 
-        /// ISO 15765-2 Transport Layer Segmentation Support
+        /// Used to identify CAN Classical or CAN FD or both diagnostic link (ISO 15765-2)
         TransportLayerSegmentationSupport = 0xFF01,
     }
     macros {
