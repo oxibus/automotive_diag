@@ -55,7 +55,7 @@ mod tests {
 
     #[test]
     fn byte_boundaries() {
-        for (byte, standard) in [(0x01, false), (0x02, true), (0x08, true), (0x09, false)] {
+        for (byte, standard) in [(0x01, false), (0x02, true), (0x09, true), (0x0A, false)] {
             assert_eq!(
                 matches!(
                     DiagnosticNackCodeByte::from(byte),
