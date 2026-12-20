@@ -71,22 +71,19 @@ macro_rules! data_identifier_ranges {
             safety_system: 0xFA10..=0xFAFF,
         );
     };
+    // 2013 and 2020 define the same ranges, except for the OBD ones
     (uds2013,) => {
-        data_identifier_word!(
-            vehicle_manufacturer_specific: 0x0100..=0xA5FF | 0xA800..=0xACFF | 0xB000..=0xB1FF | 0xC000..=0xC2FF | 0xCF00..=0xEFFF | 0xF010..=0xF0FF,
-            legislative_use: 0xA600..=0xA7FF | 0xAD00..=0xAFFF | 0xB200..=0xBFFF | 0xC300..=0xCEFF | 0xFB00..=0xFCFF,
-            obd: 0xF400..=0xF5FF,
-            obd_monitor: 0xF600..=0xF7FF,
-            safety_system: 0xFA19..=0xFAFF,
-            edr_entry: 0xFA13..=0xFA18,
-        );
+        data_identifier_ranges!(@since2013 obd: 0xF400..=0xF5FF, obd_monitor: 0xF600..=0xF7FF);
     };
     (uds2020,) => {
+        data_identifier_ranges!(@since2013 obd: 0xF400..=0xF5FF | 0xF700..=0xF7FF, obd_monitor: 0xF600..=0xF6FF);
+    };
+    (@since2013 obd: $obd:pat, obd_monitor: $obd_monitor:pat) => {
         data_identifier_word!(
             vehicle_manufacturer_specific: 0x0100..=0xA5FF | 0xA800..=0xACFF | 0xB000..=0xB1FF | 0xC000..=0xC2FF | 0xCF00..=0xEFFF | 0xF010..=0xF0FF,
             legislative_use: 0xA600..=0xA7FF | 0xAD00..=0xAFFF | 0xB200..=0xBFFF | 0xC300..=0xCEFF | 0xFB00..=0xFCFF,
-            obd: 0xF400..=0xF5FF | 0xF700..=0xF7FF,
-            obd_monitor: 0xF600..=0xF6FF,
+            obd: $obd,
+            obd_monitor: $obd_monitor,
             safety_system: 0xFA19..=0xFAFF,
             edr_entry: 0xFA13..=0xFA18,
         );
